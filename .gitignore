@@ -1,0 +1,28 @@
+# Python / Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Local caches, weights & large binaries (kept local on D:)
+cache/
+models/
+bin/*.exe
+*.safetensors
+*.onnx
+*.bin
+*.ckpt
+*.pt
+*.pth
+
+# Generated media outputs & runtime settings
+outputs/
+studio_settings.json
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

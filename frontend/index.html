@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D:\AI_Media_Studio — Zero-Credit AI Audio, Voice, SFX & Video</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=3" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-title">AI MEDIA STUDIO</div>
+          <div class="brand-sub">D:\AI_Media_Studio • 100% Free • Zero Paid Credits</div>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="pill" id="gpu-pill">
+          <span class="dot dot-amber"></span>
+          <span id="gpu-text">Checking GPU...</span>
+        </div>
+        <div class="pill" id="disk-pill">
+          <span class="dot dot-green"></span>
+          <span id="disk-text">D: Checking...</span>
+        </div>
+        <div class="pill" id="colab-pill">
+          <span class="dot dot-muted"></span>
+          <span id="colab-text">Colab: Disconnected</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-unload-gpu" title="Clear cached model from VRAM">
+          Free VRAM
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="film">🎬 Full AI Film</button>
+          <button class="nav-item" data-tab="video">🎥 Video &amp; Image</button>
+          <button class="nav-item" data-tab="audio">🎵 Music &amp; SFX</button>
+          <button class="nav-item" data-tab="voice">🎙️ Voice &amp; Dubbing</button>
+          <button class="nav-item" data-tab="colab">☁️ Colab Free GPU</button>
+          <button class="nav-item" data-tab="models">⚙️ Models &amp; Disk</button>
+          <button class="nav-item" data-tab="gallery">🗂️ Gallery</button>
+        </nav>
+
+        <!-- Active Job Card -->
+        <div class="job-card" id="job-card">
+          <div class="job-header">
+            <span class="job-title" id="job-title">Idle</span>
+            <span class="job-pct" id="job-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="job-bar" style="width: 0%"></div>
+          </div>
+          <div class="job-msg" id="job-msg">Ready to generate locally on D:</div>
+        </div>
+      </aside>
+
+      <!-- Main Panel -->
+      <main class="main-panel">
+        <!-- TAB 1: FULL AI FILM -->
+        <section class="tab-panel active" id="tab-film">
+          <div class="panel-header">
+            <div>
+              <h1>Full AI Film &amp; Reel Studio</h1>
+              <p>One prompt generates Voiceover, Music, Sound Effects, AI Visuals &amp; Subtitles into a finished MP4.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="field">
+                <label>Story / Video Prompt (English or Hindi)</label>
+                <textarea id="film-prompt" rows="4" placeholder="Example: Ancient rishis meditating beside the sacred Sindhu river at sunrise. Golden light shimmers on the water as wisdom echoes across generations."></textarea>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label>Video Engine</label>
+                  <select id="film-video-backend">
+                    <option value="local_cinema">Local Cinema HD: Realistic Vision V5.1 + 30fps Motion</option>
+                    <option value="local_animatediff_lightning">Local AI Video: AnimateDiff-Lightning 8-Step + Optical Flow HD</option>
+                    <option value="local_storyboard">Local Fast: SD-Turbo + 30fps Motion</option>
+                    <option value="colab_gpu">Free Colab T4 GPU (Wan 2.1 / LTX 720p HD)</option>
+                    <option value="colab_i2v_chain">Free Colab T4 Shot-Chained I2V (Seamless Flow)</option>
+                    <option value="auto">Auto (Colab if connected, else Local Cinema HD)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Output Format</label>
+                  <select id="film-res">
+                    <option value="1280x720">1280×720 (HD 720p 16:9)</option>
+                    <option value="1920x1080">1920×1080 (Full HD 1080p 16:9)</option>
+                    <option value="720x1280">720×1280 (HD Reels / Shorts)</option>
+                    <option value="1080x1920">1080×1920 (Full HD 1080p Reels)</option>
+                    <option value="768x768">768×768 (1:1 Square)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label>Cinema Style &amp; Prompt Enhancement</label>
+                  <select id="film-style">
+                    <option value="cinema">Photorealistic Cinema (Veo-Style)</option>
+                    <option value="documentary">National Geographic / Documentary</option>
+                    <option value="mythology">Epic Historical / Spiritual</option>
+                    <option value="scifi">Realistic Sci-Fi / Futuristic</option>
+                    <option value="anime">High-Budget Anime Film</option>
+                    <option value="none">Raw Prompt (No Enhancement)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Scene Transition</label>
+                  <select id="film-transition">
+                    <option value="dissolve">Seamless Dissolve (0.6s)</option>
+                    <option value="fadeblack">Fade Through Black</option>
+                    <option value="smoothleft">Smooth Camera Slide</option>
+                    <option value="cut">Hard Cut (No Overlap)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label>Voiceover Engine</label>
+                  <select id="film-tts-engine">
+                    <option value="auto">Auto (Free Edge Neural + Offline fallback)</option>
+                    <option value="edge">Edge Neural (Hindi + EN, online free)</option>
+                    <option value="kokoro">Kokoro 82M (100% Offline English)</option>
+                    <option value="mms-hin">MMS-TTS (100% Offline Hindi)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Voice Persona</label>
+                  <select id="film-voice"></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>AI Background Music Prompt (leave blank for none)</label>
+                <input id="film-music-prompt" type="text" value="serene cinematic flute and tanpura ambient soundtrack, warm emotional pads" />
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label>Sound Effects Mode</label>
+                  <select id="film-sfx-mode">
+                    <option value="dsp">Instant DSP Preset (Zero wait)</option>
+                    <option value="ai">AI AudioLDM Prompt (GTX 1650)</option>
+                    <option value="none">No SFX</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>SFX Preset or Prompt</label>
+                  <input id="film-sfx-value" type="text" value="river" placeholder="river, rain, temple_bell, or AI prompt..." />
+                </div>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="film-subtitles" checked />
+                <span>Render burned-in subtitles (supports Hindi &amp; English)</span>
+              </label>
+
+              <button class="btn btn-primary btn-lg" id="btn-run-film">
+                Generate Complete AI Film
+              </button>
+            </div>
+
+            <div class="card output-card">
+              <h3>Preview &amp; Output</h3>
+              <div class="preview-box" id="film-preview">
+                <div class="empty-state">Your rendered MP4 film will appear here.</div>
+              </div>
+              <div class="meta-bar" id="film-meta"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: VIDEO & IMAGE -->
+        <section class="tab-panel" id="tab-video">
+          <div class="panel-header">
+            <div>
+              <h1>AI Video &amp; Image Generator</h1>
+              <p>Run SD-Turbo, DreamShaper 8, or AnimateDiff locally on GTX 1650 — or Wan 2.1 / LTX-Video on Free Colab T4.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="segmented" id="vis-mode-switch">
+                <button class="seg-btn active" data-vismode="video">AI Video Clip</button>
+                <button class="seg-btn" data-vismode="image">AI Image</button>
+              </div>
+
+              <div class="field">
+                <label>Prompt</label>
+                <textarea id="vis-prompt" rows="3" placeholder="Cinematic drone shot of snow-capped Himalayas glowing in golden sunset, volumetric clouds, hyperdetailed"></textarea>
+              </div>
+
+              <div class="field">
+                <label>Negative Prompt</label>
+                <input id="vis-neg" type="text" value="blurry, distorted, low quality, watermark, deformed" />
+              </div>
+
+              <div class="field">
+                <label>Cinema Style &amp; Realism Enhancer</label>
+                <select id="vis-style">
+                  <option value="cinema">Photorealistic Cinema (Veo-Style)</option>
+                  <option value="documentary">Documentary Realism</option>
+                  <option value="mythology">Epic Historical / Spiritual</option>
+                  <option value="scifi">Realistic Sci-Fi</option>
+                  <option value="anime">Anime Film</option>
+                  <option value="none">Raw Prompt (No Enhancement)</option>
+                </select>
+              </div>
+
+              <div id="vis-video-opts">
+                <div class="row-2">
+                  <div class="field">
+                    <label>Video Model / Backend</label>
+                    <select id="vid-backend">
+                      <option value="local_animatediff_lightning">Local AI Video: AnimateDiff-Lightning 8-Step + Optical Flow HD</option>
+                      <option value="local_cinema">Local Realistic Vision V5.1 + 30fps HD Motion</option>
+                      <option value="local_storyboard">Local SD-Turbo + 30fps Motion (Fast)</option>
+                      <option value="local_animatediff">Local AnimateDiff Classic (DreamShaper 8)</option>
+                      <option value="colab_wan21">Colab Free T4: Wan 2.1 T2V 1.3B (720p HD)</option>
+                      <option value="colab_ltx">Colab Free T4: LTX-Video (720p HD)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Camera Motion (Keyframe modes)</label>
+                    <select id="vid-motion">
+                      <option value="zoom_in">Smooth Zoom In</option>
+                      <option value="zoom_out">Smooth Zoom Out</option>
+                      <option value="pan_right">Pan Right</option>
+                      <option value="pan_left">Pan Left</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row-3">
+                  <div class="field">
+                    <label>Output Width</label>
+                    <input id="vid-width" type="number" value="1280" step="64" />
+                  </div>
+                  <div class="field">
+                    <label>Output Height</label>
+                    <input id="vid-height" type="number" value="720" step="64" />
+                  </div>
+                  <div class="field">
+                    <label>Duration (s)</label>
+                    <input id="vid-dur" type="number" value="4" min="2" max="20" />
+                  </div>
+                </div>
+              </div>
+
+              <div id="vis-image-opts" style="display:none">
+                <div class="row-3">
+                  <div class="field">
+                    <label>Image Model</label>
+                    <select id="img-model">
+                      <option value="realistic">Realistic Vision V5.1 (Photorealistic HD)</option>
+                      <option value="sd-turbo">SD-Turbo (Local Fast)</option>
+                      <option value="dreamshaper">DreamShaper 8 (Artistic HD)</option>
+                      <option value="colab">Colab SDXL-Turbo (1024px)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Width</label>
+                    <input id="img-width" type="number" value="768" step="64" />
+                  </div>
+                  <div class="field">
+                    <label>Height</label>
+                    <input id="img-height" type="number" value="432" step="64" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label>Steps (auto if blank)</label>
+                  <input id="vis-steps" type="number" placeholder="Auto" />
+                </div>
+                <div class="field">
+                  <label>Seed (optional)</label>
+                  <input id="vis-seed" type="number" placeholder="Random" />
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-lg" id="btn-run-vis">Generate Visual</button>
+            </div>
+
+            <div class="card output-card">
+              <h3>Visual Preview</h3>
+              <div class="preview-box" id="vis-preview">
+                <div class="empty-state">Generated image or video will appear here.</div>
+              </div>
+              <div class="meta-bar" id="vis-meta"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MUSIC & SFX -->
+        <section class="tab-panel" id="tab-audio">
+          <div class="panel-header">
+            <div>
+              <h1>AI Music, Sound Effects &amp; Audio Mixer</h1>
+              <p>Generate Music (MusicGen-Small), Sound Effects (AudioLDM + DSP), and mix tracks with auto-ducking.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <!-- Music Card -->
+            <div class="card">
+              <h3>🎵 AI Music Generator</h3>
+              <div class="field">
+                <label>Music Description</label>
+                <textarea id="music-prompt" rows="3" placeholder="Lo-fi chill hip hop beats with warm electric piano and soft vinyl crackle"></textarea>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label>Duration (sec)</label>
+                  <input id="music-dur" type="number" value="8" min="3" max="28" />
+                </div>
+                <div class="field">
+                  <label>Backend</label>
+                  <select id="music-backend">
+                    <option value="local">Local MusicGen-Small</option>
+                    <option value="colab">Colab MusicGen-Medium</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btn-gen-music">Generate Music</button>
+              <div class="mini-preview" id="music-preview"></div>
+            </div>
+
+            <!-- SFX Card -->
+            <div class="card">
+              <h3>🔊 AI &amp; DSP Sound Effects</h3>
+              <div class="field">
+                <label>SFX Engine</label>
+                <select id="sfx-mode">
+                  <option value="dsp">Instant DSP Preset (Offline, 0.1s)</option>
+                  <option value="ai">AI AudioLDM (Local GTX 1650)</option>
+                  <option value="colab">Colab AudioLDM2 (Free T4)</option>
+                </select>
+              </div>
+              <div class="field" id="sfx-preset-wrap">
+                <label>DSP Sound Preset</label>
+                <select id="sfx-preset"></select>
+              </div>
+              <div class="field" id="sfx-prompt-wrap" style="display:none">
+                <label>AI Sound Effect Prompt</label>
+                <input id="sfx-prompt" type="text" placeholder="Heavy thunderstorm with deep rolling thunder and rain on tin roof" />
+              </div>
+              <div class="field">
+                <label>Duration (sec)</label>
+                <input id="sfx-dur" type="number" value="5" min="1" max="30" />
+              </div>
+              <button class="btn btn-primary" id="btn-gen-sfx">Generate SFX</button>
+              <div class="mini-preview" id="sfx-preview"></div>
+            </div>
+
+            <!-- Mixer Card -->
+            <div class="card">
+              <h3>🎚️ Multi-Track Mixer</h3>
+              <div class="field">
+                <label>Voiceover Track (from Gallery)</label>
+                <select id="mix-voice"><option value="">None</option></select>
+              </div>
+              <div class="field">
+                <label>Music Track (from Gallery)</label>
+                <select id="mix-music"><option value="">None</option></select>
+              </div>
+              <div class="field">
+                <label>SFX Track (from Gallery)</label>
+                <select id="mix-sfx"><option value="">None</option></select>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label>Music Volume</label>
+                  <input id="mix-mvol" type="number" value="0.25" step="0.05" min="0" max="1.5" />
+                </div>
+                <div class="field">
+                  <label>SFX Volume</label>
+                  <input id="mix-svol" type="number" value="0.35" step="0.05" min="0" max="1.5" />
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btn-mix-audio">Master Mix (FFmpeg)</button>
+              <div class="mini-preview" id="mix-preview"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: VOICE & DUBBING -->
+        <section class="tab-panel" id="tab-voice">
+          <div class="panel-header">
+            <div>
+              <h1>AI Voiceover &amp; Multi-Speaker Dubbing</h1>
+              <p>Free neural voices in Hindi, Indian English, US/UK English — online via Edge-TTS or 100% offline via Kokoro 82M &amp; MMS-TTS.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Single Voiceover</h3>
+              <div class="field">
+                <label>Speech Text (English or देवनागरी हिंदी)</label>
+                <textarea id="tts-text" rows="4" placeholder="नमस्ते! यह एआई मीडिया स्टूडियो पूरी तरह से फ्री है और आपके D ड्राइव में चलता है।"></textarea>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label>Engine</label>
+                  <select id="tts-engine">
+                    <option value="auto">Auto (Edge Neural + Offline fallback)</option>
+                    <option value="edge">Edge Neural (Online Free)</option>
+                    <option value="kokoro">Kokoro 82M (100% Offline EN)</option>
+                    <option value="mms-hin">MMS-TTS (100% Offline Hindi)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Voice</label>
+                  <select id="tts-voice"></select>
+                </div>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label>Speed (0.7 - 1.4)</label>
+                  <input id="tts-speed" type="number" value="1.0" step="0.05" min="0.7" max="1.4" />
+                </div>
+                <div class="field">
+                  <label>Pitch Shift (Hz, Edge only)</label>
+                  <input id="tts-pitch" type="number" value="0" step="2" min="-20" max="20" />
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btn-gen-tts">Generate Speech</button>
+              <div class="mini-preview" id="tts-preview"></div>
+            </div>
+
+            <div class="card">
+              <h3>Multi-Speaker Dialogue Builder</h3>
+              <div id="dlg-lines" class="dlg-list"></div>
+              <div class="row-2" style="margin-top: 10px;">
+                <button class="btn btn-ghost" id="btn-add-line">+ Add Dialogue Line</button>
+                <button class="btn btn-primary" id="btn-gen-dlg">Render Full Dialogue</button>
+              </div>
+              <div class="mini-preview" id="dlg-preview"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: COLAB FREE GPU -->
+        <section class="tab-panel" id="tab-colab">
+          <div class="panel-header">
+            <div>
+              <h1>Free Google Colab 16GB T4 GPU Bridge</h1>
+              <p>Offload heavy cinema video models (Wan 2.1 T2V 1.3B, LTX-Video, SDXL-Turbo) to Google Colab's free GPU with zero paid credits.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>1. Launch Free GPU Worker on Colab</h3>
+              <ol class="steps-list">
+                <li>Download our ready-to-run Colab notebook below.</li>
+                <li>Open <a href="https://colab.research.google.com" target="_blank" rel="noreferrer">colab.research.google.com</a> and upload the notebook.</li>
+                <li>Select <strong>Runtime → Change runtime type → T4 GPU</strong>.</li>
+                <li>Run Cell 1, then Cell 2 — copy the printed <code>https://...trycloudflare.com</code> URL.</li>
+              </ol>
+              <a class="btn btn-primary" href="/api/colab/notebook" download="AI_Media_Studio_Colab_GPU.ipynb">
+                Download Colab GPU Notebook (.ipynb)
+              </a>
+            </div>
+
+            <div class="card">
+              <h3>2. Connect to Local Studio</h3>
+              <div class="field">
+                <label>Colab Public Worker URL</label>
+                <input id="colab-url-input" type="text" placeholder="https://example-words.trycloudflare.com" />
+              </div>
+              <div class="row-2">
+                <button class="btn btn-primary" id="btn-connect-colab">Connect &amp; Test GPU</button>
+                <button class="btn btn-ghost" id="btn-ping-colab">Refresh Status</button>
+              </div>
+              <div class="colab-box" id="colab-status-box">
+                No Colab GPU worker connected yet. Local GTX 1650 (4 GB) mode is always available.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: MODELS & STORAGE -->
+        <section class="tab-panel" id="tab-models">
+          <div class="panel-header">
+            <div>
+              <h1>Models, Hardware &amp; D: Drive Storage</h1>
+              <p>All AI caches, Python packages, and generated media live inside <code>D:\AI_Media_Studio</code> so your C: drive stays free.</p>
+            </div>
+          </div>
+
+          <div class="card" id="storage-card" style="margin-bottom: 16px;"></div>
+          <div class="models-grid" id="models-grid"></div>
+        </section>
+
+        <!-- TAB 7: GALLERY -->
+        <section class="tab-panel" id="tab-gallery">
+          <div class="panel-header">
+            <div>
+              <h1>Output Gallery</h1>
+              <p>Browse, play, mix, or download everything saved in <code>D:\AI_Media_Studio\outputs</code>.</p>
+            </div>
+            <button class="btn btn-ghost" id="btn-refresh-gallery">Refresh</button>
+          </div>
+          <div class="gallery-grid" id="gallery-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=3"></script>
+</body>
+</html>
