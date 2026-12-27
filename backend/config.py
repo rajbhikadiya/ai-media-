@@ -20,6 +20,8 @@ AUDIO_OUT_DIR = OUTPUTS_DIR / "audio"
 IMAGE_OUT_DIR = OUTPUTS_DIR / "images"
 VIDEO_OUT_DIR = OUTPUTS_DIR / "videos"
 PROJECT_OUT_DIR = OUTPUTS_DIR / "projects"
+PROJECTS_DIR = BASE_DIR / "projects"
+DB_PATH = BASE_DIR / "studio.db"
 FRONTEND_DIR = BASE_DIR / "frontend"
 COLAB_DIR = BASE_DIR / "colab"
 STATE_FILE = BASE_DIR / "studio_settings.json"
@@ -43,6 +45,7 @@ def configure_environment() -> None:
         IMAGE_OUT_DIR,
         VIDEO_OUT_DIR,
         PROJECT_OUT_DIR,
+        PROJECTS_DIR,
         hf_dir,
         torch_dir,
         pip_dir,

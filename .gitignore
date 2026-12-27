@@ -17,8 +17,10 @@ bin/*.exe
 *.pt
 *.pth
 
-# Generated media outputs & runtime settings
+# Generated media outputs, SQLite DB & runtime settings
 outputs/
+projects/
+studio.db*
 studio_settings.json
 
 # OS / Editor / Logs
