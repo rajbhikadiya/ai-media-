@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>D:\AI_Media_Studio — Zero-Credit AI Audio, Voice, SFX & Video</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,12 +41,13 @@
       <!-- Sidebar -->
       <aside class="sidebar">
         <nav class="nav-list">
-          <button class="nav-item active" data-tab="film">🎬 Full AI Film</button>
+          <button class="nav-item active" data-tab="projects">🎬 Production Studio</button>
+          <button class="nav-item" data-tab="film">⚡ Quick AI Film</button>
           <button class="nav-item" data-tab="video">🎥 Video &amp; Image</button>
           <button class="nav-item" data-tab="audio">🎵 Music &amp; SFX</button>
           <button class="nav-item" data-tab="voice">🎙️ Voice &amp; Dubbing</button>
           <button class="nav-item" data-tab="colab">☁️ Colab Free GPU</button>
-          <button class="nav-item" data-tab="models">⚙️ Models &amp; Disk</button>
+          <button class="nav-item" data-tab="models">⚙️ Models &amp; Licenses</button>
           <button class="nav-item" data-tab="gallery">🗂️ Gallery</button>
         </nav>
 
@@ -65,8 +66,183 @@
 
       <!-- Main Panel -->
       <main class="main-panel">
-        <!-- TAB 1: FULL AI FILM -->
-        <section class="tab-panel active" id="tab-film">
+        <!-- TAB 0: PRODUCTION STUDIO (END-TO-END RESUMABLE PIPELINE) -->
+        <section class="tab-panel active" id="tab-projects">
+          <div class="panel-header">
+            <div>
+              <h1>End-to-End AI Production Studio</h1>
+              <p>One project • Character &amp; Environment Bibles • Storyboard Approval Gate • Quality Control • Resumable Tasks • Editable Timeline</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="proj-select" style="width:240px;"></select>
+              <button class="btn btn-ghost btn-sm" id="btn-new-proj">+ New Project</button>
+              <button class="btn btn-danger btn-sm" id="btn-del-proj">Delete</button>
+            </div>
+          </div>
+
+          <div class="metrics-strip" id="proj-metrics"></div>
+
+          <!-- Step 1: Project Brief / Script & Director -->
+          <div class="pipeline-section" id="proj-create-box">
+            <div class="section-top">
+              <h3>1. Project Setup &amp; AI Director (Script → Scenes → Shots)</h3>
+              <select id="proj-mode" style="width:185px;">
+                <option value="creator">Creator Mode (Guided)</option>
+                <option value="professional">Professional Mode</option>
+                <option value="film_studio">Film Studio Mode</option>
+              </select>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>Project Title</label>
+                <input id="proj-title" type="text" placeholder="e.g., Echoes by the Sindhu River (24s Scene)" />
+              </div>
+              <div class="row-3">
+                <div class="field">
+                  <label>Target Duration (s)</label>
+                  <input id="proj-dur" type="number" value="24" min="12" max="420" />
+                </div>
+                <div class="field">
+                  <label>Style</label>
+                  <select id="proj-style">
+                    <option value="cinema">Cinema (Veo-Style)</option>
+                    <option value="mythology">Epic Historical</option>
+                    <option value="documentary">Documentary</option>
+                    <option value="scifi">Sci-Fi</option>
+                    <option value="anime">Anime Film</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Video Engine</label>
+                  <select id="proj-vbackend">
+                    <option value="local_cinema">Local Cinema HD (Realistic Vision)</option>
+                    <option value="local_animatediff_lightning">AnimateDiff-Lightning 8-Step</option>
+                    <option value="local_storyboard">Fast SD-Turbo</option>
+                    <option value="colab_gpu">Free Colab T4 (Wan 2.1)</option>
+                    <option value="colab_i2v_chain">Free Colab I2V Chain</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Idea or Multi-Character Script (tip: use <code>Character: dialogue</code> lines for multi-character scenes)</label>
+              <textarea id="proj-script" rows="4" placeholder="SCENE: Sacred riverside courtyard at golden sunrise with stone lanterns&#10;Dadaji: Long ago, sages gathered along the Sindhu river to seek wisdom.&#10;Aarav: And did their stories travel across the entire world?&#10;Dadaji: Yes — wherever knowledge meets compassion, their legacy lives on."></textarea>
+            </div>
+            <div class="row-3">
+              <div class="field">
+                <label>Music Prompt</label>
+                <input id="proj-music" type="text" value="serene Indian bamboo flute and warm cinematic strings" />
+              </div>
+              <div class="field">
+                <label>SFX Mode</label>
+                <select id="proj-sfx-mode">
+                  <option value="dsp">DSP Instant (Offline)</option>
+                  <option value="ai">AudioLDM AI SFX</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>SFX Preset / Prompt</label>
+                <input id="proj-sfx-val" type="text" value="river" />
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-create-project">Create Project &amp; Run AI Director</button>
+          </div>
+
+          <div id="proj-workspace" style="display:none;">
+            <!-- Step 2: Character & Environment Bibles -->
+            <div class="pipeline-section">
+              <div class="section-top">
+                <h3>2. Character &amp; Environment Bibles (Consistency Gate)</h3>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary btn-sm" id="btn-gen-bibles">Generate Reference Sheets</button>
+                </div>
+              </div>
+              <div class="bible-grid" id="proj-bibles-grid"></div>
+            </div>
+
+            <!-- Step 3: Storyboard Approval Gate -->
+            <div class="pipeline-section">
+              <div class="section-top">
+                <h3>3. Storyboard Approval Gate &amp; Shot Plan</h3>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary btn-sm" id="btn-gen-storyboards">Generate Storyboards</button>
+                </div>
+              </div>
+              <div class="shot-grid" id="proj-shots-grid"></div>
+            </div>
+
+            <!-- Step 4: Produce, Task Queue & Recovery -->
+            <div class="pipeline-section">
+              <div class="section-top">
+                <h3>4. Resumable Task Engine, Video &amp; Audio Production</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="btn-produce-gated">Produce Approved Shots &amp; Audio</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-produce-auto">Run Full Auto-Demo</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-resume-proj">Resume Failed / Pending Only</button>
+                </div>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="task-table">
+                  <thead>
+                    <tr>
+                      <th>Stage</th>
+                      <th>Task</th>
+                      <th>Worker / Model</th>
+                      <th>Status</th>
+                      <th>Attempts</th>
+                      <th>Error / Notes</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="proj-tasks-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Step 5: Editable Timeline, QC Report & Final Export -->
+            <div class="pipeline-section">
+              <div class="section-top">
+                <h3>5. Editable Timeline, Quality Control &amp; Export</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-ghost btn-sm" id="btn-run-qc">Run QC Scan</button>
+                  <button class="btn btn-primary btn-sm" id="btn-render-timeline">Re-render Timeline (No AI Regen)</button>
+                  <a class="btn btn-ghost btn-sm" id="btn-download-archive" href="#" download>Export Project Archive (.zip)</a>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <div class="row-3">
+                    <div class="field">
+                      <label>Transition</label>
+                      <select id="tl-transition">
+                        <option value="dissolve">Seamless Dissolve</option>
+                        <option value="fadeblack">Fade Through Black</option>
+                        <option value="smoothleft">Smooth Slide</option>
+                        <option value="cut">Hard Cut</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Music Volume</label>
+                      <input id="tl-mvol" type="number" value="0.24" step="0.04" min="0" max="1.2" />
+                    </div>
+                    <div class="field">
+                      <label>SFX Volume</label>
+                      <input id="tl-svol" type="number" value="0.32" step="0.04" min="0" max="1.2" />
+                    </div>
+                  </div>
+                  <div id="proj-qc-summary" class="colab-box"></div>
+                </div>
+                <div class="preview-box" id="proj-final-preview">
+                  <div class="empty-state">Final rendered MP4 and QC report will appear here.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: QUICK AI FILM -->
+        <section class="tab-panel" id="tab-film">
           <div class="panel-header">
             <div>
               <h1>Full AI Film &amp; Reel Studio</h1>
@@ -525,6 +701,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=3"></script>
+  <script src="/static/js/app.js?v=4"></script>
 </body>
 </html>

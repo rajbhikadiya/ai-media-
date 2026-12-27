@@ -529,6 +529,100 @@ input:focus, textarea:focus, select:focus {
 .badge-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
 .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
 .badge-info { background: rgba(34, 211, 238, 0.14); color: #67e8f9; }
+.badge-fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.metric-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.metric-tile .m-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.metric-tile .m-val {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.pipeline-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.section-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(39, 48, 71, 0.55);
+}
+
+.section-top h3 {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+
+.shot-grid, .bible-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.shot-card {
+  background: #0d121d;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shot-card img, .shot-card video {
+  width: 100%;
+  max-height: 175px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #07090f;
+}
+
+.task-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.task-table th, .task-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.task-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
 
 .gal-media {
   background: #0a0d14;

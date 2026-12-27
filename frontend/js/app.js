@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 
 let systemData = null;
 let visMode = "video";
+let currentProjectId = null;
 
 // ---------------------------------------------------------------------------
 // Navigation
@@ -13,6 +14,7 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.classList.add("active");
     const target = btn.dataset.tab;
     $(`tab-${target}`).classList.add("active");
+    if (target === "projects") loadProjectsList();
     if (target === "models") loadModels();
     if (target === "gallery") loadGallery();
   });
@@ -438,47 +440,53 @@ $("btn-ping-colab").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// Tab 6: Models & Storage
+// Tab 6: Models, Hardware & Licenses
 // ---------------------------------------------------------------------------
 async function loadModels() {
-  const [sys, cat] = await Promise.all([api("/api/system/status"), api("/api/models/catalog")]);
+  const [sys, reg] = await Promise.all([api("/api/system/status"), api("/api/registry/models")]);
   $("storage-card").innerHTML = `
-    <h3>Hardware &amp; Disk Overview</h3>
+    <h3>Hardware, Disk &amp; Free-First Policy Overview</h3>
     <div class="row-3">
       <div><strong>Drive D (Studio &amp; Cache):</strong><br/>${sys.disks.D.free_gb} GB free / ${sys.disks.D.total_gb} GB</div>
-      <div><strong>Drive C (System):</strong><br/>${sys.disks.C.free_gb} GB free / ${sys.disks.C.total_gb} GB</div>
+      <div><strong>System RAM:</strong><br/>${reg.hardware.ram_available_gb} GB avail / ${reg.hardware.ram_total_gb} GB</div>
       <div><strong>Local GPU:</strong><br/>${sys.gpu.gpu_name} (${sys.gpu.total_vram_mb} MB VRAM)</div>
     </div>
   `;
 
   const grid = $("models-grid");
   grid.innerHTML = "";
-  cat.models.forEach((m) => {
+  reg.models.forEach((m) => {
     const card = document.createElement("div");
     card.className = "model-card";
     const statusBadge =
-      m.target === "colab"
-        ? `<span class="badge badge-info">Runs on Colab T4</span>`
-        : m.cached
-        ? `<span class="badge badge-ok">Downloaded on D:</span>`
-        : `<span class="badge badge-warn">Not Downloaded Yet</span>`;
+      m.target === "colab_worker"
+        ? `<span class="badge badge-info">Colab T4 Worker</span>`
+        : m.installed
+        ? `<span class="badge badge-ok">Ready on D:</span>`
+        : `<span class="badge badge-warn">Not Installed</span>`;
+    const licBadge = m.commercial_safe
+      ? `<span class="badge badge-ok">Commercial OK</span>`
+      : `<span class="badge badge-warn">Non-Commercial / Check License</span>`;
+    const canDownload = m.target === "local_gpu" || (m.target === "local_cpu" && !m.builtin);
 
     card.innerHTML = `
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
           <strong>${m.name}</strong>
           ${statusBadge}
         </div>
         <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">${m.description}</div>
-        <div style="font-size:0.76rem;color:var(--muted);">
-          Repo: <code>${m.repo_id}</code><br/>
-          Size: ${m.size_hint} • ${m.vram_hint}
+        <div style="font-size:0.75rem;color:var(--muted);line-height:1.5;">
+          <div>Repo: <code>${m.repo_id}</code></div>
+          <div>Est. Disk: ${m.est_size_gb} GB • Min VRAM: ${m.min_vram_mb} MB • ${m.feasibility_reason}</div>
+          <div>Code License: <strong>${m.code_license}</strong></div>
+          <div>Weight License: <strong>${m.weight_license}</strong> ${licBadge}</div>
         </div>
       </div>
       ${
-        m.target === "local"
-          ? `<button class="btn ${m.cached ? "btn-ghost" : "btn-primary"} btn-sm" data-dl="${m.key}">
-               ${m.cached ? "Verify / Re-download" : "Download to D:"}
+        canDownload
+          ? `<button class="btn ${m.installed ? "btn-ghost" : "btn-primary"} btn-sm" data-dl="${m.key}">
+               ${m.installed ? "Verify / Re-download" : "Download to D:"}
              </button>`
           : ""
       }
@@ -560,9 +568,292 @@ async function loadGallery() {
 
 $("btn-refresh-gallery").addEventListener("click", loadGallery);
 
+// ---------------------------------------------------------------------------
+// Tab 0: End-to-End Production Studio (SQLite Projects, Bibles, QC, Timeline)
+// ---------------------------------------------------------------------------
+function qcBadge(status) {
+  if (status === "PASS") return `<span class="badge badge-ok">QC PASS</span>`;
+  if (status === "REVIEW") return `<span class="badge badge-warn">QC REVIEW</span>`;
+  if (status === "FAIL") return `<span class="badge badge-fail">QC FAIL</span>`;
+  return `<span class="badge badge-info">${status || "pending"}</span>`;
+}
+
+async function loadProjectsList(selectId = null) {
+  const data = await api("/api/projects");
+  const sel = $("proj-select");
+  sel.innerHTML = `<option value="">-- Select Saved Project --</option>`;
+  data.projects.forEach((p) => {
+    const o = document.createElement("option");
+    o.value = p.id;
+    o.textContent = `${p.title} [${p.status}]`;
+    sel.appendChild(o);
+  });
+  const target = selectId || currentProjectId || (data.projects[0]?.id || "");
+  if (target) {
+    sel.value = target;
+    await openProject(target);
+  } else {
+    $("proj-workspace").style.display = "none";
+    $("proj-create-box").style.display = "block";
+    $("proj-metrics").innerHTML = "";
+  }
+}
+
+async function openProject(pid) {
+  if (!pid) return;
+  currentProjectId = pid;
+  const bundle = await api(`/api/projects/${pid}`);
+  renderProjectWorkspace(bundle);
+}
+
+function renderProjectWorkspace(bundle) {
+  $("proj-workspace").style.display = "block";
+  $("proj-create-box").style.display = "none";
+
+  const m = bundle.metrics || {};
+  $("proj-metrics").innerHTML = `
+    <div class="metric-tile"><div class="m-label">Tasks Done</div><div class="m-val">${m.tasks_complete}/${m.tasks_total}</div></div>
+    <div class="metric-tile"><div class="m-label">Completion</div><div class="m-val">${m.pipeline_completion_rate}%</div></div>
+    <div class="metric-tile"><div class="m-label">Recovery</div><div class="m-val">${m.recovery_rate}%</div></div>
+    <div class="metric-tile"><div class="m-label">Asset Reuse</div><div class="m-val">${m.asset_reuse_rate}%</div></div>
+    <div class="metric-tile"><div class="m-label">Compute</div><div class="m-val">${m.local_compute_sec}s</div></div>
+    <div class="metric-tile"><div class="m-label">Storage</div><div class="m-val">${m.storage_mb} MB</div></div>
+    <div class="metric-tile"><div class="m-label">API Cost</div><div class="m-val">$0.00</div></div>
+  `;
+
+  const assetsById = {};
+  (bundle.assets || []).forEach((a) => { assetsById[a.id] = a; });
+
+  // Bibles
+  const bGrid = $("proj-bibles-grid");
+  bGrid.innerHTML = "";
+  (bundle.characters || []).forEach((ch) => {
+    const ref = assetsById[ch.reference_asset_id];
+    const card = document.createElement("div");
+    card.className = "shot-card";
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Char: ${ch.name}</strong>
+        <span class="badge ${ch.approved ? "badge-ok" : "badge-warn"}">${ch.approved ? "Approved" : "Pending"}</span>
+      </div>
+      ${ref?.url ? `<img src="${ref.url}" alt="${ch.name}" />` : `<div class="empty-state">Reference not generated yet</div>`}
+      <div style="font-size:0.78rem;color:var(--muted);">${ch.appearance}<br/>Clothing: ${ch.clothing}<br/>Voice: <code>${ch.voice_id || "auto"}</code></div>
+      <button class="btn ${ch.approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appchar="${ch.id}">
+        ${ch.approved ? "Approved" : "Approve Character"}
+      </button>
+    `;
+    card.querySelector("[data-appchar]").addEventListener("click", async () => {
+      await api(`/api/projects/${bundle.project.id}/characters/${ch.id}/approve?approved=${!ch.approved}`, { method: "POST" });
+      openProject(bundle.project.id);
+    });
+    bGrid.appendChild(card);
+  });
+
+  (bundle.environments || []).forEach((env) => {
+    const ref = assetsById[env.reference_asset_id];
+    const card = document.createElement("div");
+    card.className = "shot-card";
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Env: ${env.name}</strong>
+        <span class="badge ${env.approved ? "badge-ok" : "badge-warn"}">${env.approved ? "Approved" : "Pending"}</span>
+      </div>
+      ${ref?.url ? `<img src="${ref.url}" alt="${env.name}" />` : `<div class="empty-state">Environment ref not generated yet</div>`}
+      <div style="font-size:0.78rem;color:var(--muted);">${env.description}<br/>Lighting: ${env.lighting}</div>
+      <button class="btn ${env.approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appenv="${env.id}">
+        ${env.approved ? "Approved" : "Approve Environment"}
+      </button>
+    `;
+    card.querySelector("[data-appenv]").addEventListener("click", async () => {
+      await api(`/api/projects/${bundle.project.id}/environments/${env.id}/approve?approved=${!env.approved}`, { method: "POST" });
+      openProject(bundle.project.id);
+    });
+    bGrid.appendChild(card);
+  });
+
+  // Storyboard & Shots
+  const sGrid = $("proj-shots-grid");
+  sGrid.innerHTML = "";
+  (bundle.shots || []).forEach((sh, idx) => {
+    const sb = assetsById[sh.storyboard_asset_id];
+    const vid = assetsById[sh.video_asset_id];
+    const card = document.createElement("div");
+    card.className = "shot-card";
+    const previewHtml = vid?.url
+      ? `<video controls src="${vid.url}"></video>`
+      : sb?.url
+      ? `<img src="${sb.url}" alt="Shot ${idx + 1}" />`
+      : `<div class="empty-state">No storyboard yet</div>`;
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Shot ${idx + 1} (${sh.duration_sec}s • ${sh.camera_framing})</strong>
+        ${sb ? qcBadge(sb.qc_status) : ""}
+      </div>
+      ${previewHtml}
+      <div style="font-size:0.78rem;color:var(--muted);">${sh.dialogue_text ? `<strong>Dialogue:</strong> ${sh.dialogue_text}` : sh.action}</div>
+      <textarea rows="2" class="shot-prompt-ed" style="font-size:0.78rem;">${sh.visual_prompt}</textarea>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn ${sh.storyboard_approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appsb="${sh.id}">
+          ${sh.storyboard_approved ? "Storyboard Approved" : "Approve Storyboard"}
+        </button>
+        <button class="btn btn-ghost btn-sm" data-regensb="${sh.id}">Save &amp; Regen Frame</button>
+      </div>
+    `;
+    card.querySelector("[data-appsb]").addEventListener("click", async () => {
+      await api(`/api/projects/${bundle.project.id}/shots/${sh.id}/approve-storyboard?approved=${!sh.storyboard_approved}`, { method: "POST" });
+      openProject(bundle.project.id);
+    });
+    card.querySelector("[data-regensb]").addEventListener("click", async () => {
+      const vp = card.querySelector(".shot-prompt-ed").value.trim();
+      await api(`/api/projects/${bundle.project.id}/shots/${sh.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ visual_prompt: vp }),
+      });
+      await runJob(`Regen Shot ${idx + 1}`, `/api/projects/${bundle.project.id}/shots/${sh.id}/regenerate?stage=storyboard`, {});
+      openProject(bundle.project.id);
+    });
+    sGrid.appendChild(card);
+  });
+
+  // Tasks table
+  const tbody = $("proj-tasks-body");
+  tbody.innerHTML = "";
+  (bundle.tasks || []).forEach((t) => {
+    const tr = document.createElement("tr");
+    const stClass = t.status === "COMPLETE" ? "badge-ok" : t.status === "FAILED" ? "badge-fail" : "badge-warn";
+    tr.innerHTML = `
+      <td><code>${t.stage}</code></td>
+      <td>${t.title}</td>
+      <td>${t.target_worker} / <code>${t.model_key || "auto"}</code></td>
+      <td><span class="badge ${stClass}">${t.status}</span></td>
+      <td>${t.attempts}</td>
+      <td style="max-width:240px;color:var(--muted);">${t.error_message || t.log_text || "-"}</td>
+      <td><button class="btn btn-ghost btn-sm" data-retry="${t.id}">Retry</button></td>
+    `;
+    tr.querySelector("[data-retry]").addEventListener("click", async () => {
+      await runJob(`Retry ${t.stage}`, `/api/projects/${bundle.project.id}/tasks/${t.id}/retry?enforce_gates=false`, {});
+      openProject(bundle.project.id);
+    });
+    tbody.appendChild(tr);
+  });
+
+  // Timeline & Final Render
+  $("btn-download-archive").href = `/api/projects/${bundle.project.id}/archive`;
+  if (bundle.timeline) {
+    $("tl-transition").value = bundle.timeline.transition || "dissolve";
+    $("tl-mvol").value = bundle.timeline.audio_tracks?.music?.volume ?? 0.24;
+    $("tl-svol").value = bundle.timeline.audio_tracks?.sfx?.volume ?? 0.32;
+  }
+  const finalAsset = assetsById[bundle.project.final_asset_id];
+  if (finalAsset?.url) {
+    $("proj-final-preview").innerHTML = `<video controls src="${finalAsset.url}"></video>`;
+    const qc = finalAsset.qc_report || {};
+    $("proj-qc-summary").innerHTML = `
+      ${qcBadge(finalAsset.qc_status)}
+      <div style="margin-top:8px;">
+        Sync delta: ${qc.sync?.delta_sec ?? "-"}s • Video: ${qc.metrics?.width ?? "-"}×${qc.metrics?.height ?? "-"} @ ${qc.metrics?.fps ?? "-"}fps • Duration: ${qc.metrics?.duration_sec ?? "-"}s
+      </div>
+    `;
+  } else {
+    $("proj-final-preview").innerHTML = `<div class="empty-state">Complete storyboard + shots to render final MP4.</div>`;
+    $("proj-qc-summary").textContent = "Run QC scan after assets are generated.";
+  }
+}
+
+$("proj-select").addEventListener("change", () => {
+  const val = $("proj-select").value;
+  if (val) openProject(val);
+});
+
+$("btn-new-proj").addEventListener("click", () => {
+  currentProjectId = null;
+  $("proj-select").value = "";
+  $("proj-workspace").style.display = "none";
+  $("proj-create-box").style.display = "block";
+});
+
+$("btn-del-proj").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await fetch(`/api/projects/${currentProjectId}`, { method: "DELETE" });
+  currentProjectId = null;
+  loadProjectsList();
+});
+
+$("btn-create-project").addEventListener("click", async () => {
+  const script = $("proj-script").value.trim();
+  if (!script) return alert("Enter a brief or script first.");
+  const bundle = await api("/api/projects", {
+    method: "POST",
+    body: JSON.stringify({
+      title: $("proj-title").value.trim() || null,
+      brief: script.split("\n")[0].slice(0, 140),
+      script_text: script,
+      target_duration_sec: Number($("proj-dur").value),
+      style: $("proj-style").value,
+      video_backend: $("proj-vbackend").value,
+      music_prompt: $("proj-music").value.trim(),
+      sfx_mode: $("proj-sfx-mode").value,
+      sfx_value: $("proj-sfx-val").value.trim(),
+      studio_mode: $("proj-mode").value,
+    }),
+  });
+  await loadProjectsList(bundle.project.id);
+});
+
+$("btn-gen-bibles").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await runJob("Generate Bibles", `/api/projects/${currentProjectId}/bibles/generate`, {});
+  openProject(currentProjectId);
+});
+
+$("btn-gen-storyboards").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await runJob("Generate Storyboards", `/api/projects/${currentProjectId}/storyboards/generate`, {});
+  openProject(currentProjectId);
+});
+
+$("btn-produce-gated").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await runJob("Produce Approved", `/api/projects/${currentProjectId}/produce`, { enforce_gates: true });
+  openProject(currentProjectId);
+});
+
+$("btn-produce-auto").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await runJob("Full Auto Demo", `/api/projects/${currentProjectId}/produce`, { enforce_gates: false });
+  openProject(currentProjectId);
+});
+
+$("btn-resume-proj").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  await runJob("Resume Tasks", `/api/projects/${currentProjectId}/resume?enforce_gates=false`, {});
+  openProject(currentProjectId);
+});
+
+$("btn-run-qc").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  const qc = await api(`/api/projects/${currentProjectId}/qc/run`, { method: "POST" });
+  alert(`QC scanned ${qc.checked} asset(s).`);
+  openProject(currentProjectId);
+});
+
+$("btn-render-timeline").addEventListener("click", async () => {
+  if (!currentProjectId) return;
+  const tlData = await api(`/api/projects/${currentProjectId}/timeline`);
+  const tl = tlData.timeline;
+  tl.transition = $("tl-transition").value;
+  if (tl.audio_tracks?.music) tl.audio_tracks.music.volume = Number($("tl-mvol").value);
+  if (tl.audio_tracks?.sfx) tl.audio_tracks.sfx.volume = Number($("tl-svol").value);
+  await api(`/api/projects/${currentProjectId}/timeline`, { method: "PUT", body: JSON.stringify(tl) });
+  await runJob("Render Timeline", `/api/projects/${currentProjectId}/export`, {});
+  openProject(currentProjectId);
+});
+
 // Boot
 addDialogueRow("Aarav", "दादाजी, आज हमें कौन सी कहानी सुनाओगे?", "hi-IN-MadhurNeural");
 addDialogueRow("Dadaji", "आज मैं तुम्हें हिमालय के ऋषियों की कहानी सुनाऊँगा।", "hi-IN-SwaraNeural");
 refreshSystemStatus();
+loadProjectsList();
 loadGallery();
 api("/api/colab/status").then(updateColabUI).catch(() => {});

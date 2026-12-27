@@ -36,9 +36,13 @@ from backend.config import (
     MODELS_DIR,
     OUTPUTS_DIR,
     PROJECT_OUT_DIR,
+    PROJECTS_DIR,
     VIDEO_OUT_DIR,
     get_ffmpeg_path,
 )
+from backend.api.project_routes import bind_job_submitter, router as project_router
+from backend.core.model_registry import MODEL_REGISTRY, is_model_installed
+from backend.database.db import init_db
 from backend.engines.audio_engine import (
     DSP_SFX_PRESETS,
     generate_ai_music,
@@ -84,11 +88,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount outputs and static frontend with explicit MIME types for Windows
+# Initialize SQLite persistence & mount static directories with explicit MIME types
+init_db()
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/javascript", ".js")
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/outputs", StaticFiles(directory=str(OUTPUTS_DIR)), name="outputs")
+app.mount("/projects-files", StaticFiles(directory=str(PROJECTS_DIR)), name="projects_files")
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
@@ -108,6 +115,11 @@ def _to_output_url(file_path: Optional[str]) -> Optional[str]:
     try:
         rel = Path(file_path).resolve().relative_to(OUTPUTS_DIR.resolve())
         return "/outputs/" + str(rel).replace("\\", "/")
+    except Exception:
+        pass
+    try:
+        rel = Path(file_path).resolve().relative_to(PROJECTS_DIR.resolve())
+        return "/projects-files/" + str(rel).replace("\\", "/")
     except Exception:
         return None
 
@@ -154,6 +166,10 @@ def _submit_job(kind: str, fn: Callable[[Callable[[str, int], None]], Dict[str, 
 
     _executor.submit(_runner)
     return job_id
+
+
+bind_job_submitter(_submit_job)
+app.include_router(project_router)
 
 
 # ---------------------------------------------------------------------------
@@ -278,10 +294,8 @@ def _disk_stats(path_str: str) -> Dict[str, float]:
 
 
 def _is_model_cached(repo_id: str, key: str) -> bool:
-    if key == "kokoro-onnx":
-        return (MODELS_DIR / "kokoro" / "kokoro-v1.0.onnx").exists() and (
-            MODELS_DIR / "kokoro" / "voices-v1.0.bin"
-        ).exists()
+    if key in MODEL_REGISTRY:
+        return is_model_installed(key)
     hub_dir = CACHE_DIR / "hf" / "hub"
     folder_name = "models--" + repo_id.replace("/", "--")
     target = hub_dir / folder_name / "snapshots"
