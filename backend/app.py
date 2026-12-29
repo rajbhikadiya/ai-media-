@@ -88,6 +88,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def _allow_private_network_access(request, call_next):
+    """Allow HTTPS Vercel Studio origins to reach http://127.0.0.1:7860 cleanly."""
+    response = await call_next(request)
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
+
 # Initialize SQLite persistence & mount static directories with explicit MIME types
 init_db()
 mimetypes.add_type("text/css", ".css")

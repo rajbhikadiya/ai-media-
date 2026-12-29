@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>D:\AI_Media_Studio — Zero-Credit AI Audio, Voice, SFX & Video</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,11 +31,26 @@
           <span class="dot dot-muted"></span>
           <span id="colab-text">Colab: Disconnected</span>
         </div>
+        <button class="pill" id="engine-pill" type="button" title="Configure Backend Server URL" style="cursor:pointer;">
+          <span class="dot dot-muted"></span>
+          <span id="engine-text">Engine: Local</span>
+        </button>
         <button class="btn btn-ghost btn-sm" id="btn-unload-gpu" title="Clear cached model from VRAM">
           Free VRAM
         </button>
       </div>
     </header>
+
+    <div class="engine-bar" id="remote-engine-bar" style="display:none;">
+      <div id="remote-engine-hint">
+        <strong>Cloud UI Mode:</strong> Connect your running <code>D:\AI_Media_Studio</code> backend (<code>http://127.0.0.1:7860</code> via <code>launch.py</code>, or an HTTPS Cloudflare/ngrok tunnel) to run free GPU/CPU generation.
+      </div>
+      <div class="engine-bar-controls">
+        <input id="backend-url-input" type="text" placeholder="http://127.0.0.1:7860 or https://...trycloudflare.com" />
+        <button class="btn btn-primary btn-sm" id="btn-connect-backend" type="button">Connect Backend</button>
+        <button class="btn btn-ghost btn-sm" id="btn-local-backend" type="button">Use 127.0.0.1:7860</button>
+      </div>
+    </div>
 
     <div class="workspace">
       <!-- Sidebar -->
@@ -651,7 +666,7 @@
                 <li>Select <strong>Runtime → Change runtime type → T4 GPU</strong>.</li>
                 <li>Run Cell 1, then Cell 2 — copy the printed <code>https://...trycloudflare.com</code> URL.</li>
               </ol>
-              <a class="btn btn-primary" href="/api/colab/notebook" download="AI_Media_Studio_Colab_GPU.ipynb">
+              <a class="btn btn-primary" id="btn-download-colab" href="/api/colab/notebook" download="AI_Media_Studio_Colab_GPU.ipynb">
                 Download Colab GPU Notebook (.ipynb)
               </a>
             </div>
@@ -701,6 +716,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=4"></script>
+  <script src="/static/js/app.js?v=5"></script>
 </body>
 </html>

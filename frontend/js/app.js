@@ -36,11 +36,81 @@ $("sfx-mode").addEventListener("change", () => {
   $("sfx-prompt-wrap").style.display = mode === "dsp" ? "none" : "block";
 });
 
+const IS_LOCAL_HOST = ["127.0.0.1", "localhost", ""].includes(window.location.hostname);
+let apiBase = (
+  new URLSearchParams(window.location.search).get("backend") ||
+  localStorage.getItem("ai_studio_backend_url") ||
+  (IS_LOCAL_HOST ? "" : "http://127.0.0.1:7860")
+).replace(/\/+$/, "");
+
+function apiUrl(path) {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  return apiBase ? `${apiBase}${path}` : path;
+}
+
+function mediaUrl(path) {
+  return apiUrl(path);
+}
+
+function syncEngineBar(connected = null, errMsg = "") {
+  const bar = $("remote-engine-bar");
+  const pill = $("engine-pill");
+  const dot = pill ? pill.querySelector(".dot") : null;
+  const txt = $("engine-text");
+  if ($("backend-url-input") && !$("backend-url-input").matches(":focus")) {
+    $("backend-url-input").value = apiBase || window.location.origin;
+  }
+  if (!IS_LOCAL_HOST && bar) {
+    bar.style.display = "flex";
+  }
+  if (connected === true && dot && txt) {
+    dot.className = "dot dot-green";
+    txt.textContent = apiBase ? `Engine: ${apiBase.replace(/^https?:\/\//, "")}` : "Engine: Local";
+  } else if (connected === false && dot && txt) {
+    dot.className = "dot dot-amber";
+    txt.textContent = "Engine: Offline";
+    if ($("remote-engine-hint") && errMsg) {
+      $("remote-engine-hint").innerHTML =
+        `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>.\.venv\Scripts\python.exe .\launch.py</code> on your PC (same browser) or paste a public HTTPS tunnel URL.`;
+    }
+  }
+  if ($("btn-download-colab")) {
+    $("btn-download-colab").href = apiUrl("/api/colab/notebook");
+  }
+}
+
+$("engine-pill")?.addEventListener("click", () => {
+  const bar = $("remote-engine-bar");
+  if (!bar) return;
+  bar.style.display = bar.style.display === "none" ? "flex" : "none";
+});
+
+$("btn-connect-backend")?.addEventListener("click", () => {
+  const val = ($("backend-url-input")?.value || "").trim().replace(/\/+$/, "");
+  apiBase = val;
+  if (val) localStorage.setItem("ai_studio_backend_url", val);
+  else localStorage.removeItem("ai_studio_backend_url");
+  syncEngineBar();
+  refreshSystemStatus();
+  loadProjectsList();
+  loadGallery();
+});
+
+$("btn-local-backend")?.addEventListener("click", () => {
+  apiBase = IS_LOCAL_HOST ? "" : "http://127.0.0.1:7860";
+  localStorage.setItem("ai_studio_backend_url", apiBase);
+  if ($("backend-url-input")) $("backend-url-input").value = apiBase;
+  refreshSystemStatus();
+  loadProjectsList();
+  loadGallery();
+});
+
 // ---------------------------------------------------------------------------
 // API Helpers & Job Polling
 // ---------------------------------------------------------------------------
 async function api(url, opts = {}) {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     headers: { "Content-Type": "application/json" },
     ...opts,
   });
@@ -86,11 +156,12 @@ async function runJob(kindLabel, endpoint, payload) {
 
 function renderAudioPreview(containerId, res) {
   const el = $(containerId);
+  const url = mediaUrl(res.url);
   el.innerHTML = `
-    <audio controls autoplay src="${res.url}"></audio>
+    <audio controls autoplay src="${url}"></audio>
     <div class="meta-bar">
       <span>${res.filename} (${res.duration_sec}s)</span>
-      <a class="btn btn-ghost btn-sm" href="${res.url}" download="${res.filename}">Download</a>
+      <a class="btn btn-ghost btn-sm" href="${url}" download="${res.filename}">Download</a>
     </div>
   `;
 }
@@ -102,6 +173,7 @@ async function refreshSystemStatus() {
   try {
     const data = await api("/api/system/status");
     systemData = data;
+    syncEngineBar(true);
     const gpu = data.gpu;
     const gpuDot = $("gpu-pill").querySelector(".dot");
     if (gpu.cuda_available) {
@@ -122,7 +194,10 @@ async function refreshSystemStatus() {
     populateVoices();
     populateSfxPresets();
   } catch (err) {
-    console.error("Status fetch error", err);
+    console.warn("Backend status unreachable:", err);
+    syncEngineBar(false, err.message);
+    $("gpu-text").textContent = "Backend Disconnected";
+    $("disk-text").textContent = "Remote / Cloud UI";
   }
 }
 
@@ -191,10 +266,10 @@ $("btn-run-film").addEventListener("click", async () => {
       height: h,
       include_subtitles: $("film-subtitles").checked,
     });
-    $("film-preview").innerHTML = `<video controls autoplay src="${res.url}"></video>`;
+    $("film-preview").innerHTML = `<video controls autoplay src="${mediaUrl(res.url)}"></video>`;
     $("film-meta").innerHTML = `
       <span>${res.filename} • ${res.duration_sec}s • ${res.scenes_count} scenes (${res.video_backend})</span>
-      <a class="btn btn-ghost btn-sm" href="${res.url}" download="${res.filename}">Download MP4</a>
+      <a class="btn btn-ghost btn-sm" href="${mediaUrl(res.url)}" download="${res.filename}">Download MP4</a>
     `;
   } catch (err) {
     alert("Film generation error: " + err.message);
@@ -226,10 +301,10 @@ $("btn-run-vis").addEventListener("click", async () => {
         steps: stepsVal,
         seed: seedVal,
       });
-      $("vis-preview").innerHTML = `<img src="${res.url}" alt="Generated AI image" />`;
+      $("vis-preview").innerHTML = `<img src="${mediaUrl(res.url)}" alt="Generated AI image" />`;
       $("vis-meta").innerHTML = `
         <span>${res.model} • ${res.width}×${res.height} • Seed ${res.seed ?? "-"}</span>
-        <a class="btn btn-ghost btn-sm" href="${res.url}" download="${res.filename}">Download PNG</a>
+        <a class="btn btn-ghost btn-sm" href="${mediaUrl(res.url)}" download="${res.filename}">Download PNG</a>
       `;
     } else {
       const dur = Number($("vid-dur").value);
@@ -248,10 +323,10 @@ $("btn-run-vis").addEventListener("click", async () => {
         steps: stepsVal,
         seed: seedVal,
       });
-      $("vis-preview").innerHTML = `<video controls autoplay loop src="${res.url}"></video>`;
+      $("vis-preview").innerHTML = `<video controls autoplay loop src="${mediaUrl(res.url)}"></video>`;
       $("vis-meta").innerHTML = `
         <span>${res.model} • ${res.width}×${res.height}</span>
-        <a class="btn btn-ghost btn-sm" href="${res.url}" download="${res.filename}">Download MP4</a>
+        <a class="btn btn-ghost btn-sm" href="${mediaUrl(res.url)}" download="${res.filename}">Download MP4</a>
       `;
     }
   } catch (err) {
@@ -443,7 +518,15 @@ $("btn-ping-colab").addEventListener("click", async () => {
 // Tab 6: Models, Hardware & Licenses
 // ---------------------------------------------------------------------------
 async function loadModels() {
-  const [sys, reg] = await Promise.all([api("/api/system/status"), api("/api/registry/models")]);
+  let sys = null;
+  let reg = null;
+  try {
+    [sys, reg] = await Promise.all([api("/api/system/status"), api("/api/registry/models")]);
+  } catch (err) {
+    const fbRes = await fetch("/static/registry-fallback.json");
+    reg = fbRes.ok ? await fbRes.json() : { models: [], hardware: { ram_available_gb: "-", ram_total_gb: "-" } };
+    sys = { disks: { D: { free_gb: "-", total_gb: "-" } }, gpu: { gpu_name: "Offline (Connect Backend)", total_vram_mb: 0 } };
+  }
   $("storage-card").innerHTML = `
     <h3>Hardware, Disk &amp; Free-First Policy Overview</h3>
     <div class="row-3">
@@ -513,7 +596,13 @@ async function loadModels() {
 // Tab 7: Gallery & Mixer Dropdowns
 // ---------------------------------------------------------------------------
 async function loadGallery() {
-  const data = await api("/api/gallery");
+  let data;
+  try {
+    data = await api("/api/gallery");
+  } catch (err) {
+    $("gallery-grid").innerHTML = `<div class="empty-state">Connect your running D:\\AI_Media_Studio backend to browse generated media files.</div>`;
+    return;
+  }
   const grid = $("gallery-grid");
   grid.innerHTML = "";
 
@@ -540,12 +629,13 @@ async function loadGallery() {
     const card = document.createElement("div");
     card.className = "gal-card";
     let mediaHtml = "";
+    const assetSrc = mediaUrl(item.url);
     if (item.kind === "video" || item.kind === "film") {
-      mediaHtml = `<video controls src="${item.url}"></video>`;
+      mediaHtml = `<video controls src="${assetSrc}"></video>`;
     } else if (item.kind === "image") {
-      mediaHtml = `<img src="${item.url}" alt="${item.filename}" />`;
+      mediaHtml = `<img src="${assetSrc}" alt="${item.filename}" />`;
     } else {
-      mediaHtml = `<audio controls src="${item.url}"></audio>`;
+      mediaHtml = `<audio controls src="${assetSrc}"></audio>`;
     }
     card.innerHTML = `
       <div class="gal-media">${mediaHtml}</div>
@@ -553,13 +643,13 @@ async function loadGallery() {
         <div style="font-size:0.84rem;font-weight:600;word-break:break-all;">${item.filename}</div>
         <div style="font-size:0.75rem;color:var(--muted);margin:4px 0 8px;">${item.kind.toUpperCase()} • ${item.size_kb} KB</div>
         <div style="display:flex;gap:8px;">
-          <a class="btn btn-ghost btn-sm" href="${item.url}" download="${item.filename}">Download</a>
+          <a class="btn btn-ghost btn-sm" href="${assetSrc}" download="${item.filename}">Download</a>
           <button class="btn btn-danger btn-sm" data-del="${item.url}">Delete</button>
         </div>
       </div>
     `;
     card.querySelector("[data-del]").addEventListener("click", async () => {
-      await fetch(`/api/gallery/item?url=${encodeURIComponent(item.url)}`, { method: "DELETE" });
+      await fetch(apiUrl(`/api/gallery/item?url=${encodeURIComponent(item.url)}`), { method: "DELETE" });
       loadGallery();
     });
     grid.appendChild(card);
@@ -579,7 +669,15 @@ function qcBadge(status) {
 }
 
 async function loadProjectsList(selectId = null) {
-  const data = await api("/api/projects");
+  let data;
+  try {
+    data = await api("/api/projects");
+  } catch (err) {
+    $("proj-workspace").style.display = "none";
+    $("proj-create-box").style.display = "block";
+    $("proj-metrics").innerHTML = "";
+    return;
+  }
   const sel = $("proj-select");
   sel.innerHTML = `<option value="">-- Select Saved Project --</option>`;
   data.projects.forEach((p) => {
@@ -636,7 +734,7 @@ function renderProjectWorkspace(bundle) {
         <strong>Char: ${ch.name}</strong>
         <span class="badge ${ch.approved ? "badge-ok" : "badge-warn"}">${ch.approved ? "Approved" : "Pending"}</span>
       </div>
-      ${ref?.url ? `<img src="${ref.url}" alt="${ch.name}" />` : `<div class="empty-state">Reference not generated yet</div>`}
+      ${ref?.url ? `<img src="${mediaUrl(ref.url)}" alt="${ch.name}" />` : `<div class="empty-state">Reference not generated yet</div>`}
       <div style="font-size:0.78rem;color:var(--muted);">${ch.appearance}<br/>Clothing: ${ch.clothing}<br/>Voice: <code>${ch.voice_id || "auto"}</code></div>
       <button class="btn ${ch.approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appchar="${ch.id}">
         ${ch.approved ? "Approved" : "Approve Character"}
@@ -658,7 +756,7 @@ function renderProjectWorkspace(bundle) {
         <strong>Env: ${env.name}</strong>
         <span class="badge ${env.approved ? "badge-ok" : "badge-warn"}">${env.approved ? "Approved" : "Pending"}</span>
       </div>
-      ${ref?.url ? `<img src="${ref.url}" alt="${env.name}" />` : `<div class="empty-state">Environment ref not generated yet</div>`}
+      ${ref?.url ? `<img src="${mediaUrl(ref.url)}" alt="${env.name}" />` : `<div class="empty-state">Environment ref not generated yet</div>`}
       <div style="font-size:0.78rem;color:var(--muted);">${env.description}<br/>Lighting: ${env.lighting}</div>
       <button class="btn ${env.approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appenv="${env.id}">
         ${env.approved ? "Approved" : "Approve Environment"}
@@ -680,9 +778,9 @@ function renderProjectWorkspace(bundle) {
     const card = document.createElement("div");
     card.className = "shot-card";
     const previewHtml = vid?.url
-      ? `<video controls src="${vid.url}"></video>`
+      ? `<video controls src="${mediaUrl(vid.url)}"></video>`
       : sb?.url
-      ? `<img src="${sb.url}" alt="Shot ${idx + 1}" />`
+      ? `<img src="${mediaUrl(sb.url)}" alt="Shot ${idx + 1}" />`
       : `<div class="empty-state">No storyboard yet</div>`;
 
     card.innerHTML = `
@@ -739,7 +837,7 @@ function renderProjectWorkspace(bundle) {
   });
 
   // Timeline & Final Render
-  $("btn-download-archive").href = `/api/projects/${bundle.project.id}/archive`;
+  $("btn-download-archive").href = apiUrl(`/api/projects/${bundle.project.id}/archive`);
   if (bundle.timeline) {
     $("tl-transition").value = bundle.timeline.transition || "dissolve";
     $("tl-mvol").value = bundle.timeline.audio_tracks?.music?.volume ?? 0.24;
@@ -747,7 +845,7 @@ function renderProjectWorkspace(bundle) {
   }
   const finalAsset = assetsById[bundle.project.final_asset_id];
   if (finalAsset?.url) {
-    $("proj-final-preview").innerHTML = `<video controls src="${finalAsset.url}"></video>`;
+    $("proj-final-preview").innerHTML = `<video controls src="${mediaUrl(finalAsset.url)}"></video>`;
     const qc = finalAsset.qc_report || {};
     $("proj-qc-summary").innerHTML = `
       ${qcBadge(finalAsset.qc_status)}
@@ -775,7 +873,7 @@ $("btn-new-proj").addEventListener("click", () => {
 
 $("btn-del-proj").addEventListener("click", async () => {
   if (!currentProjectId) return;
-  await fetch(`/api/projects/${currentProjectId}`, { method: "DELETE" });
+  await fetch(apiUrl(`/api/projects/${currentProjectId}`), { method: "DELETE" });
   currentProjectId = null;
   loadProjectsList();
 });
@@ -853,6 +951,7 @@ $("btn-render-timeline").addEventListener("click", async () => {
 // Boot
 addDialogueRow("Aarav", "दादाजी, आज हमें कौन सी कहानी सुनाओगे?", "hi-IN-MadhurNeural");
 addDialogueRow("Dadaji", "आज मैं तुम्हें हिमालय के ऋषियों की कहानी सुनाऊँगा।", "hi-IN-SwaraNeural");
+syncEngineBar();
 refreshSystemStatus();
 loadProjectsList();
 loadGallery();

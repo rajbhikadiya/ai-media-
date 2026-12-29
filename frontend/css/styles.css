@@ -649,3 +649,28 @@ input:focus, textarea:focus, select:focus {
   .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
 }
+
+.engine-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 24px;
+  background: rgba(19, 26, 42, 0.92);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.engine-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.engine-bar-controls input {
+  width: 280px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}

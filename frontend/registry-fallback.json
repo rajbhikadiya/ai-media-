@@ -1,0 +1,362 @@
+{
+  "models": [
+    {
+      "name": "SD-Turbo (Fast Local Image AI)",
+      "task_types": [
+        "image",
+        "storyboard",
+        "character_ref",
+        "env_ref"
+      ],
+      "repo_id": "stabilityai/sd-turbo",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 1800,
+      "min_ram_gb": 8.0,
+      "est_size_gb": 2.6,
+      "quality_score": 72,
+      "speed_score": 96,
+      "code_license": "MIT (Diffusers)",
+      "weight_license": "Stability AI Non-Commercial Research Community License",
+      "commercial_safe": false,
+      "license_notes": "Review Stability AI license terms before commercial distribution.",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.fp16.safetensors",
+        "vae/diffusion_pytorch_model.fp16.safetensors"
+      ],
+      "description": "Fast 1-4 step distilled image generator tuned for 4 GB VRAM.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Realistic Vision V5.1 (Photorealistic HD)",
+      "task_types": [
+        "image",
+        "storyboard",
+        "character_ref",
+        "env_ref"
+      ],
+      "repo_id": "stablediffusionapi/realistic-vision-v51",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 1800,
+      "min_ram_gb": 8.0,
+      "est_size_gb": 2.0,
+      "quality_score": 90,
+      "speed_score": 70,
+      "code_license": "Apache-2.0 (Diffusers)",
+      "weight_license": "CreativeML Open RAIL++-M",
+      "commercial_safe": true,
+      "license_notes": "Open RAIL++-M permits general creative use; verify attribution/use restrictions.",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.safetensors",
+        "vae/diffusion_pytorch_model.safetensors"
+      ],
+      "description": "Photorealistic SD 1.5 cinema checkpoint for lifelike characters, environments & storyboards.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "DreamShaper 8 (Artistic SD 1.5)",
+      "task_types": [
+        "image",
+        "storyboard",
+        "character_ref"
+      ],
+      "repo_id": "Lykon/dreamshaper-8",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 1800,
+      "min_ram_gb": 8.0,
+      "est_size_gb": 2.1,
+      "quality_score": 84,
+      "speed_score": 72,
+      "code_license": "Apache-2.0 (Diffusers)",
+      "weight_license": "CreativeML Open RAIL-M",
+      "commercial_safe": true,
+      "license_notes": "CreativeML Open RAIL-M open model weights.",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.fp16.safetensors",
+        "vae/diffusion_pytorch_model.fp16.safetensors"
+      ],
+      "description": "Stylized artistic SD 1.5 checkpoint for fantasy and illustrated scenes.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "AnimateDiff-Lightning (8-Step Local Video)",
+      "task_types": [
+        "video"
+      ],
+      "repo_id": "ByteDance/AnimateDiff-Lightning",
+      "target": "local_gpu",
+      "supports_cpu_fallback": false,
+      "min_vram_mb": 2400,
+      "min_ram_gb": 10.0,
+      "est_size_gb": 0.9,
+      "quality_score": 82,
+      "speed_score": 68,
+      "code_license": "Apache-2.0 (Diffusers)",
+      "weight_license": "Apache-2.0 (ByteDance AnimateDiff-Lightning)",
+      "commercial_safe": true,
+      "license_notes": "Requires realistic-vision-v51 base weights (CreativeML Open RAIL++-M).",
+      "required_files": [
+        "animatediff_lightning_8step_diffusers.safetensors"
+      ],
+      "requires_models": [
+        "realistic-vision-v51"
+      ],
+      "description": "8-step distilled motion adapter paired with Realistic Vision V5.1 + optical-flow upscale.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Local Cinema Motion (Keyframe + 30fps Camera)",
+      "task_types": [
+        "video"
+      ],
+      "repo_id": "stablediffusionapi/realistic-vision-v51",
+      "target": "local_gpu",
+      "supports_cpu_fallback": false,
+      "min_vram_mb": 1200,
+      "min_ram_gb": 6.0,
+      "est_size_gb": 2.0,
+      "quality_score": 78,
+      "speed_score": 88,
+      "code_license": "MIT / GPL-compatible (FFmpeg)",
+      "weight_license": "CreativeML Open RAIL++-M",
+      "commercial_safe": true,
+      "license_notes": "Reliable local fallback converting approved storyboards into smooth 30fps HD clips.",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.safetensors"
+      ],
+      "description": "Deterministic 30fps eased camera motion & sharpening from approved HD keyframes.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "FFmpeg Deterministic Storyboard Animator",
+      "task_types": [
+        "video"
+      ],
+      "repo_id": "builtin:ffmpeg",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 2.0,
+      "est_size_gb": 0.0,
+      "quality_score": 65,
+      "speed_score": 99,
+      "code_license": "LGPL/GPL (FFmpeg)",
+      "weight_license": "No AI weights required",
+      "commercial_safe": true,
+      "license_notes": "Zero-VRAM non-AI deterministic video fallback.",
+      "builtin": true,
+      "description": "Always-available CPU motion compiler turning approved frames into HD video.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Wan 2.1 T2V 1.3B (Colab Free T4 GPU)",
+      "task_types": [
+        "video"
+      ],
+      "repo_id": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+      "target": "colab_worker",
+      "supports_cpu_fallback": false,
+      "min_vram_mb": 12000,
+      "min_ram_gb": 12.0,
+      "est_size_gb": 0.0,
+      "quality_score": 95,
+      "speed_score": 60,
+      "code_license": "Apache-2.0",
+      "weight_license": "Apache-2.0 (Wan-AI)",
+      "commercial_safe": true,
+      "license_notes": "Runs remotely on user's temporary free Google Colab T4 session.",
+      "description": "High-motion open-weights cinema text-to-video executed on Google Colab T4.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "LTX-Video I2V (Colab Free T4 Shot Chaining)",
+      "task_types": [
+        "video",
+        "i2v"
+      ],
+      "repo_id": "Lightricks/LTX-Video",
+      "target": "colab_worker",
+      "supports_cpu_fallback": false,
+      "min_vram_mb": 12000,
+      "min_ram_gb": 12.0,
+      "est_size_gb": 0.0,
+      "quality_score": 92,
+      "speed_score": 70,
+      "code_license": "Apache-2.0",
+      "weight_license": "LTX-Video Open Weights License",
+      "commercial_safe": true,
+      "license_notes": "Verify Lightricks LTX-Video weight license for large-scale commercial use.",
+      "description": "Animates approved storyboard images directly on Free Colab T4.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "MusicGen Small (Local AI Music)",
+      "task_types": [
+        "music"
+      ],
+      "repo_id": "facebook/musicgen-small",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 2000,
+      "min_ram_gb": 6.0,
+      "est_size_gb": 2.4,
+      "quality_score": 86,
+      "speed_score": 80,
+      "code_license": "MIT (Transformers / AudioCraft)",
+      "weight_license": "CC-BY-NC 4.0 (Meta MusicGen)",
+      "commercial_safe": false,
+      "license_notes": "Meta MusicGen weights are CC-BY-NC 4.0 (non-commercial).",
+      "required_patterns": [
+        "model.safetensors"
+      ],
+      "description": "300M transformer generating instrumental soundtrack stems locally.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "AudioLDM Small v2 (Local AI SFX)",
+      "task_types": [
+        "sfx"
+      ],
+      "repo_id": "cvssp/audioldm-s-full-v2",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 1200,
+      "min_ram_gb": 6.0,
+      "est_size_gb": 1.6,
+      "quality_score": 85,
+      "speed_score": 82,
+      "code_license": "Apache-2.0 (Diffusers)",
+      "weight_license": "CC-BY-NC-SA 4.0 (CVSSP AudioLDM)",
+      "commercial_safe": false,
+      "license_notes": "AudioLDM research weights carry non-commercial CC-BY-NC-SA 4.0 terms.",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.safetensors",
+        "vae/diffusion_pytorch_model.safetensors"
+      ],
+      "description": "Latent diffusion sound effects generator for foley and ambience.",
+      "installed": false,
+      "feasible": false,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Procedural DSP SFX Synthesizer (Built-in)",
+      "task_types": [
+        "sfx",
+        "ambience"
+      ],
+      "repo_id": "builtin:dsp",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 1.0,
+      "est_size_gb": 0.0,
+      "quality_score": 72,
+      "speed_score": 100,
+      "code_license": "MIT (Local DSP / NumPy)",
+      "weight_license": "No AI weights required",
+      "commercial_safe": true,
+      "license_notes": "100% deterministic offline procedural audio synthesis.",
+      "builtin": true,
+      "description": "Instant zero-VRAM sound effects (rain, river, thunder, temple bell, wind, fire, etc.).",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Edge Neural TTS (Free Online Voices)",
+      "task_types": [
+        "tts"
+      ],
+      "repo_id": "online:edge-tts",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 1.0,
+      "est_size_gb": 0.0,
+      "quality_score": 92,
+      "speed_score": 95,
+      "code_license": "GPL-3.0 (edge-tts client)",
+      "weight_license": "Hosted Microsoft Edge TTS service",
+      "commercial_safe": false,
+      "license_notes": "Free zero-credit online voice endpoint; offline fallback uses Kokoro/MMS.",
+      "builtin": true,
+      "description": "Multilingual Hindi & English neural speech synthesis without API keys.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Kokoro 82M ONNX (Offline Neural TTS)",
+      "task_types": [
+        "tts"
+      ],
+      "repo_id": "onnx-community/Kokoro-82M-v1.0-ONNX",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 2.0,
+      "est_size_gb": 0.34,
+      "quality_score": 90,
+      "speed_score": 94,
+      "code_license": "MIT (kokoro-onnx)",
+      "weight_license": "Apache-2.0 (Kokoro-82M)",
+      "commercial_safe": true,
+      "license_notes": "Permissive Apache-2.0 offline neural English TTS weights.",
+      "required_kokoro": true,
+      "description": "Fast 100% offline 82M neural English speech synthesizer.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    },
+    {
+      "name": "Meta MMS-TTS Hindi (Offline Voice)",
+      "task_types": [
+        "tts"
+      ],
+      "repo_id": "facebook/mms-tts-hin",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 2.0,
+      "est_size_gb": 0.15,
+      "quality_score": 80,
+      "speed_score": 92,
+      "code_license": "Apache-2.0 (Transformers)",
+      "weight_license": "CC-BY-NC 4.0 (Meta MMS)",
+      "commercial_safe": false,
+      "license_notes": "Offline VITS Hindi weights (CC-BY-NC 4.0).",
+      "required_patterns": [
+        "model.safetensors"
+      ],
+      "description": "100% offline Hindi neural speech synthesizer.",
+      "installed": false,
+      "feasible": true,
+      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+    }
+  ],
+  "hardware": {
+    "ram_available_gb": "-",
+    "ram_total_gb": "-",
+    "gpu_name": "Remote / Not Connected"
+  }
+}
