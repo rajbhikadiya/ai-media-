@@ -72,7 +72,7 @@ function syncEngineBar(connected = null, errMsg = "") {
     txt.textContent = "Engine: Offline";
     if ($("remote-engine-hint") && errMsg) {
       $("remote-engine-hint").innerHTML =
-        `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>.\.venv\Scripts\python.exe .\launch.py</code> on your PC (same browser) or paste a public HTTPS tunnel URL.`;
+        `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>.\\.venv\\Scripts\\python.exe .\\launch.py</code> on your PC (same browser) or paste a public HTTPS tunnel URL.`;
     }
   }
   if ($("btn-download-colab")) {

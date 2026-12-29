@@ -25,6 +25,7 @@
         "vae/diffusion_pytorch_model.fp16.safetensors"
       ],
       "description": "Fast 1-4 step distilled image generator tuned for 4 GB VRAM.",
+      "key": "sd-turbo",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -54,6 +55,7 @@
         "vae/diffusion_pytorch_model.safetensors"
       ],
       "description": "Photorealistic SD 1.5 cinema checkpoint for lifelike characters, environments & storyboards.",
+      "key": "realistic-vision-v51",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -82,6 +84,7 @@
         "vae/diffusion_pytorch_model.fp16.safetensors"
       ],
       "description": "Stylized artistic SD 1.5 checkpoint for fantasy and illustrated scenes.",
+      "key": "sd15-dreamshaper",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -110,6 +113,7 @@
         "realistic-vision-v51"
       ],
       "description": "8-step distilled motion adapter paired with Realistic Vision V5.1 + optical-flow upscale.",
+      "key": "animatediff-lightning",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -135,6 +139,7 @@
         "unet/diffusion_pytorch_model.safetensors"
       ],
       "description": "Deterministic 30fps eased camera motion & sharpening from approved HD keyframes.",
+      "key": "local-cinema-motion",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -158,6 +163,7 @@
       "license_notes": "Zero-VRAM non-AI deterministic video fallback.",
       "builtin": true,
       "description": "Always-available CPU motion compiler turning approved frames into HD video.",
+      "key": "ffmpeg-kenburns-fallback",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -180,6 +186,7 @@
       "commercial_safe": true,
       "license_notes": "Runs remotely on user's temporary free Google Colab T4 session.",
       "description": "High-motion open-weights cinema text-to-video executed on Google Colab T4.",
+      "key": "colab-wan21",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -203,6 +210,7 @@
       "commercial_safe": true,
       "license_notes": "Verify Lightricks LTX-Video weight license for large-scale commercial use.",
       "description": "Animates approved storyboard images directly on Free Colab T4.",
+      "key": "colab-ltx-i2v",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -228,6 +236,7 @@
         "model.safetensors"
       ],
       "description": "300M transformer generating instrumental soundtrack stems locally.",
+      "key": "musicgen-small",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -254,6 +263,7 @@
         "vae/diffusion_pytorch_model.safetensors"
       ],
       "description": "Latent diffusion sound effects generator for foley and ambience.",
+      "key": "audioldm-sfx",
       "installed": false,
       "feasible": false,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -278,6 +288,7 @@
       "license_notes": "100% deterministic offline procedural audio synthesis.",
       "builtin": true,
       "description": "Instant zero-VRAM sound effects (rain, river, thunder, temple bell, wind, fire, etc.).",
+      "key": "dsp-sfx",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -301,6 +312,7 @@
       "license_notes": "Free zero-credit online voice endpoint; offline fallback uses Kokoro/MMS.",
       "builtin": true,
       "description": "Multilingual Hindi & English neural speech synthesis without API keys.",
+      "key": "edge-tts",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -324,6 +336,7 @@
       "license_notes": "Permissive Apache-2.0 offline neural English TTS weights.",
       "required_kokoro": true,
       "description": "Fast 100% offline 82M neural English speech synthesizer.",
+      "key": "kokoro-onnx",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
@@ -349,6 +362,7 @@
         "model.safetensors"
       ],
       "description": "100% offline Hindi neural speech synthesizer.",
+      "key": "mms-tts-hin",
       "installed": false,
       "feasible": true,
       "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
