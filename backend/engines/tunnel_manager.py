@@ -21,8 +21,9 @@ CLOUDFLARED_URL = (
 )
 VERCEL_STUDIO_URL = "https://ai-media-studio-green.vercel.app"
 
-_lock = threading.Lock()
+_lock = threading.RLock()
 _proc: Optional[subprocess.Popen[str]] = None
+_log_fh: Optional[Any] = None
 _tunnel_url: Optional[str] = None
 _last_error: Optional[str] = None
 
@@ -64,7 +65,7 @@ def get_cloudflared_path() -> Path:
 
 def stop_tunnel() -> None:
     """Terminate running Quick Tunnel subprocess cleanly."""
-    global _proc, _tunnel_url
+    global _proc, _log_fh, _tunnel_url
     with _lock:
         if _proc is not None:
             try:
@@ -76,6 +77,12 @@ def stop_tunnel() -> None:
                 except Exception:
                     pass
             _proc = None
+        if _log_fh is not None:
+            try:
+                _log_fh.close()
+            except Exception:
+                pass
+            _log_fh = None
         _tunnel_url = None
 
 
@@ -97,7 +104,7 @@ def get_tunnel_status() -> Dict[str, Any]:
 
 def start_tunnel(local_port: int = 7860, timeout_sec: float = 25.0) -> Dict[str, Any]:
     """Launch cloudflared Quick Tunnel against local_port and wait for public HTTPS URL."""
-    global _proc, _tunnel_url, _last_error
+    global _proc, _log_fh, _tunnel_url, _last_error
     with _lock:
         if _proc is not None and _proc.poll() is None and _tunnel_url:
             return get_tunnel_status()
@@ -109,7 +116,7 @@ def start_tunnel(local_port: int = 7860, timeout_sec: float = 25.0) -> Dict[str,
         try:
             log_path.write_text("", encoding="utf-8")
             cf_bin = get_cloudflared_path()
-            log_fh = log_path.open("w", encoding="utf-8", errors="replace")
+            _log_fh = log_path.open("w", encoding="utf-8", errors="replace")
             proc = subprocess.Popen(
                 [
                     str(cf_bin),
@@ -122,7 +129,7 @@ def start_tunnel(local_port: int = 7860, timeout_sec: float = 25.0) -> Dict[str,
                     "--url",
                     f"http://127.0.0.1:{local_port}",
                 ],
-                stdout=log_fh,
+                stdout=_log_fh,
                 stderr=subprocess.STDOUT,
             )
             _proc = proc
