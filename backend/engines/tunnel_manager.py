@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from backend.config import BIN_DIR
+from backend.config import BIN_DIR, CACHE_DIR
 
 CLOUDFLARED_URL = (
     "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
@@ -104,44 +104,56 @@ def start_tunnel(local_port: int = 7860, timeout_sec: float = 25.0) -> Dict[str,
 
         stop_tunnel()
         _last_error = None
+        log_path = CACHE_DIR / "tmp" / "cloudflared_tunnel.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
         try:
+            log_path.write_text("", encoding="utf-8")
             cf_bin = get_cloudflared_path()
+            log_fh = log_path.open("w", encoding="utf-8", errors="replace")
             proc = subprocess.Popen(
-                [str(cf_bin), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{local_port}"],
-                stdout=subprocess.PIPE,
+                [
+                    str(cf_bin),
+                    "tunnel",
+                    "--edge-ip-version",
+                    "4",
+                    "--protocol",
+                    "http2",
+                    "--no-autoupdate",
+                    "--url",
+                    f"http://127.0.0.1:{local_port}",
+                ],
+                stdout=log_fh,
                 stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                bufsize=1,
             )
             _proc = proc
         except Exception as exc:
             _last_error = str(exc)
             return get_tunnel_status()
 
-        found_evt = threading.Event()
-        recent_lines: list[str] = []
+    deadline = time.time() + timeout_sec
+    url_found: Optional[str] = None
+    registered = False
+    while time.time() < deadline:
+        try:
+            text = log_path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            text = ""
+        m = re.search(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com", text)
+        if m:
+            url_found = m.group(0)
+        if "Registered tunnel connection" in text:
+            registered = True
+        if url_found and registered:
+            _tunnel_url = url_found
+            break
+        if proc.poll() is not None:
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            _last_error = " | ".join(lines[-4:]) or "Tunnel exited before URL was assigned."
+            break
+        time.sleep(0.5)
 
-        def _reader() -> None:
-            global _tunnel_url, _last_error
-            if not proc.stdout:
-                return
-            for line in proc.stdout:
-                recent_lines.append(line.strip())
-                if len(recent_lines) > 25:
-                    recent_lines.pop(0)
-                m = re.search(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com", line)
-                if m and not _tunnel_url:
-                    _tunnel_url = m.group(0)
-                    found_evt.set()
-            if not _tunnel_url:
-                _last_error = " | ".join(recent_lines[-4:]) or "Tunnel exited before URL was assigned."
-                found_evt.set()
-
-        threading.Thread(target=_reader, daemon=True).start()
-
-    found_evt.wait(timeout=timeout_sec)
+    if url_found and not _tunnel_url:
+        _tunnel_url = url_found
     if not _tunnel_url and not _last_error:
         _last_error = "Timed out waiting for Cloudflare Quick Tunnel URL."
     return get_tunnel_status()
