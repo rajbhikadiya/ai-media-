@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>D:\AI_Media_Studio — Zero-Credit AI Audio, Voice, SFX & Video</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=5" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,9 +31,12 @@
           <span class="dot dot-muted"></span>
           <span id="colab-text">Colab: Disconnected</span>
         </div>
-        <button class="pill" id="engine-pill" type="button" title="Configure Backend Server URL" style="cursor:pointer;">
+        <button class="pill" id="engine-pill" type="button" title="Configure Backend / Share to Phone" style="cursor:pointer;">
           <span class="dot dot-muted"></span>
           <span id="engine-text">Engine: Local</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btn-share-device" type="button" title="Create free HTTPS link for phones & other devices">
+          📱 Share Link
         </button>
         <button class="btn btn-ghost btn-sm" id="btn-unload-gpu" title="Clear cached model from VRAM">
           Free VRAM
@@ -43,12 +46,13 @@
 
     <div class="engine-bar" id="remote-engine-bar" style="display:none;">
       <div id="remote-engine-hint">
-        <strong>Cloud UI Mode:</strong> Connect your running <code>D:\AI_Media_Studio</code> backend (<code>http://127.0.0.1:7860</code> via <code>launch.py</code>, or an HTTPS Cloudflare/ngrok tunnel) to run free GPU/CPU generation.
+        <strong>Remote Device Bridge:</strong> Run <code>D:\AI_Media_Studio\share_studio.bat</code> on Windows and paste the <code>https://...trycloudflare.com</code> URL (or click <strong>Generate Mobile Link</strong> from localhost).
       </div>
       <div class="engine-bar-controls">
-        <input id="backend-url-input" type="text" placeholder="http://127.0.0.1:7860 or https://...trycloudflare.com" />
+        <input id="backend-url-input" type="text" placeholder="https://your-tunnel.trycloudflare.com" />
         <button class="btn btn-primary btn-sm" id="btn-connect-backend" type="button">Connect Backend</button>
-        <button class="btn btn-ghost btn-sm" id="btn-local-backend" type="button">Use 127.0.0.1:7860</button>
+        <button class="btn btn-ghost btn-sm" id="btn-local-backend" type="button">Same-PC 127.0.0.1:7860</button>
+        <button class="btn btn-primary btn-sm" id="btn-gen-share" type="button" style="display:none;">Generate Mobile Link</button>
       </div>
     </div>
 
@@ -716,6 +720,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

@@ -37,11 +37,12 @@ $("sfx-mode").addEventListener("change", () => {
 });
 
 const IS_LOCAL_HOST = ["127.0.0.1", "localhost", ""].includes(window.location.hostname);
-let apiBase = (
-  new URLSearchParams(window.location.search).get("backend") ||
-  localStorage.getItem("ai_studio_backend_url") ||
-  (IS_LOCAL_HOST ? "" : "http://127.0.0.1:7860")
-).replace(/\/+$/, "");
+const qpBackend = new URLSearchParams(window.location.search).get("backend");
+if (qpBackend) {
+  localStorage.setItem("ai_studio_backend_url", qpBackend.replace(/\/+$/, ""));
+}
+const savedBackend = (localStorage.getItem("ai_studio_backend_url") || "").replace(/\/+$/, "");
+let apiBase = (IS_LOCAL_HOST ? (qpBackend || "") : (qpBackend || savedBackend || "")).replace(/\/+$/, "");
 
 function apiUrl(path) {
   if (!path) return path;
@@ -58,10 +59,17 @@ function syncEngineBar(connected = null, errMsg = "") {
   const pill = $("engine-pill");
   const dot = pill ? pill.querySelector(".dot") : null;
   const txt = $("engine-text");
-  if ($("backend-url-input") && !$("backend-url-input").matches(":focus")) {
-    $("backend-url-input").value = apiBase || window.location.origin;
+  const genShareBtn = $("btn-gen-share");
+  if (genShareBtn) {
+    genShareBtn.style.display = IS_LOCAL_HOST || connected === true ? "inline-flex" : "none";
   }
-  if (!IS_LOCAL_HOST && bar) {
+  if ($("btn-share-device")) {
+    $("btn-share-device").style.display = IS_LOCAL_HOST || connected === true ? "inline-flex" : "none";
+  }
+  if ($("backend-url-input") && !$("backend-url-input").matches(":focus")) {
+    $("backend-url-input").value = apiBase || "";
+  }
+  if (!IS_LOCAL_HOST && bar && (connected !== true)) {
     bar.style.display = "flex";
   }
   if (connected === true && dot && txt) {
@@ -69,16 +77,46 @@ function syncEngineBar(connected = null, errMsg = "") {
     txt.textContent = apiBase ? `Engine: ${apiBase.replace(/^https?:\/\//, "")}` : "Engine: Local";
   } else if (connected === false && dot && txt) {
     dot.className = "dot dot-amber";
-    txt.textContent = "Engine: Offline";
-    if ($("remote-engine-hint") && errMsg) {
-      $("remote-engine-hint").innerHTML =
-        `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>.\\.venv\\Scripts\\python.exe .\\launch.py</code> on your PC (same browser) or paste a public HTTPS tunnel URL.`;
+    txt.textContent = "Engine: Needs Link";
+    if ($("remote-engine-hint")) {
+      if (!apiBase && !IS_LOCAL_HOST) {
+        $("remote-engine-hint").innerHTML =
+          `<strong>Mobile / Other Device:</strong> <code>127.0.0.1</code> only works on the PC itself. On Windows run <code>D:\\AI_Media_Studio\\share_studio.bat</code>, then open the printed <strong>Phone / Other PC</strong> link or paste the <code>https://...trycloudflare.com</code> URL below.`;
+      } else if (errMsg) {
+        $("remote-engine-hint").innerHTML =
+          `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>D:\\AI_Media_Studio\\share_studio.bat</code> on your PC and paste the fresh <code>https://...trycloudflare.com</code> link.`;
+      }
     }
   }
   if ($("btn-download-colab")) {
     $("btn-download-colab").href = apiUrl("/api/colab/notebook");
   }
 }
+
+async function triggerShareTunnel() {
+  const hint = $("remote-engine-hint");
+  const bar = $("remote-engine-bar");
+  if (bar) bar.style.display = "flex";
+  if (hint) hint.innerHTML = `<strong>Starting free HTTPS Cloudflare Quick Tunnel...</strong> Please wait a few seconds.`;
+  try {
+    const info = await api("/api/tunnel/start", { method: "POST" });
+    if (info.running && info.share_url) {
+      if (hint) {
+        hint.innerHTML = `<strong>Open on Phone / Any Device:</strong> <a href="${info.share_url}" target="_blank" rel="noreferrer">${info.share_url}</a>`;
+      }
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(info.share_url).catch(() => {});
+      }
+    } else {
+      if (hint) hint.innerHTML = `<strong>Tunnel error:</strong> ${info.error || "Could not create tunnel."}`;
+    }
+  } catch (err) {
+    if (hint) hint.innerHTML = `<strong>Tunnel unavailable:</strong> ${err.message}`;
+  }
+}
+
+$("btn-share-device")?.addEventListener("click", triggerShareTunnel);
+$("btn-gen-share")?.addEventListener("click", triggerShareTunnel);
 
 $("engine-pill")?.addEventListener("click", () => {
   const bar = $("remote-engine-bar");
@@ -99,7 +137,8 @@ $("btn-connect-backend")?.addEventListener("click", () => {
 
 $("btn-local-backend")?.addEventListener("click", () => {
   apiBase = IS_LOCAL_HOST ? "" : "http://127.0.0.1:7860";
-  localStorage.setItem("ai_studio_backend_url", apiBase);
+  if (apiBase) localStorage.setItem("ai_studio_backend_url", apiBase);
+  else localStorage.removeItem("ai_studio_backend_url");
   if ($("backend-url-input")) $("backend-url-input").value = apiBase;
   refreshSystemStatus();
   loadProjectsList();
@@ -110,6 +149,9 @@ $("btn-local-backend")?.addEventListener("click", () => {
 // API Helpers & Job Polling
 // ---------------------------------------------------------------------------
 async function api(url, opts = {}) {
+  if (!IS_LOCAL_HOST && !apiBase) {
+    throw new Error("Remote backend URL not set");
+  }
   const res = await fetch(apiUrl(url), {
     headers: { "Content-Type": "application/json" },
     ...opts,

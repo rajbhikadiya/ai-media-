@@ -67,6 +67,7 @@ from backend.engines.image_video_engine import (
 )
 from backend.engines.prompt_enhancer import STYLE_PROFILES, enhance_prompt
 from backend.engines.story_pipeline import run_full_production
+from backend.engines.tunnel_manager import get_tunnel_status, start_tunnel, stop_tunnel
 from backend.engines.tts_engine import (
     EDGE_VOICE_PRESETS,
     KOKORO_VOICE_PRESETS,
@@ -702,3 +703,19 @@ def delete_gallery_item(url: str):
         p.unlink()
         return {"deleted": True}
     raise HTTPException(status_code=404, detail="Item not found")
+
+
+@app.get("/api/tunnel/status")
+def api_tunnel_status():
+    return get_tunnel_status()
+
+
+@app.post("/api/tunnel/start")
+def api_tunnel_start():
+    return start_tunnel(7860)
+
+
+@app.post("/api/tunnel/stop")
+def api_tunnel_stop():
+    stop_tunnel()
+    return get_tunnel_status()
