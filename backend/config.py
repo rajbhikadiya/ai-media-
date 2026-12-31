@@ -119,6 +119,15 @@ MODEL_CATALOG: Dict[str, Dict[str, Any]] = {
         "target": "local",
         "description": "Photorealistic cinema base model for lifelike scenes and AnimateDiff-Lightning videos.",
     },
+    "mistoon-anime": {
+        "name": "Mistoon Anime V2 (2D Anime & Cartoon Base)",
+        "repo_id": "Yntec/mistoonAnime2",
+        "kind": "image_and_video",
+        "size_hint": "~2.0 GB (fp16)",
+        "vram_hint": "~1.5-2.5 GB VRAM w/ CPU offload (GTX 1650 Ready)",
+        "target": "local",
+        "description": "Dedicated vibrant 2D anime and cartoon cel-shaded SD 1.5 checkpoint for frames & AnimateDiff-Lightning video.",
+    },
     "animatediff-lightning": {
         "name": "AnimateDiff-Lightning (8-Step Cinema Motion)",
         "repo_id": "ByteDance/AnimateDiff-Lightning",

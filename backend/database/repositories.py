@@ -144,6 +144,12 @@ def create_character(data: Dict[str, Any], db_path: Optional[Path] = None) -> Di
     return dict(row)
 
 
+def get_character(cid: str, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        row = conn.execute("SELECT * FROM characters WHERE id = ?", (cid,)).fetchone()
+    return _row_to_dict(row)
+
+
 def list_characters(project_id: str, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     with get_conn(db_path) as conn:
         rows = conn.execute(
@@ -196,6 +202,12 @@ def create_environment(data: Dict[str, Any], db_path: Optional[Path] = None) -> 
         )
         row = conn.execute("SELECT * FROM environments WHERE id = ?", (eid,)).fetchone()
     return dict(row)
+
+
+def get_environment(eid: str, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        row = conn.execute("SELECT * FROM environments WHERE id = ?", (eid,)).fetchone()
+    return _row_to_dict(row)
 
 
 def list_environments(project_id: str, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:

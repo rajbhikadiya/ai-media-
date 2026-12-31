@@ -41,18 +41,18 @@ def _load_sd_turbo():
     return prepare_diffusers_pipe(pipe, device, upcast_vae=False)
 
 
-def _load_sd15_base(repo_id: str):
+def _load_sd15_base(repo_id: str, variant: Optional[str] = None):
     from diffusers import DPMSolverMultistepScheduler, StableDiffusionPipeline
 
     device, dtype, _ = get_safe_diffusers_dtype()
-    pipe = retry_load(
-        lambda: StableDiffusionPipeline.from_pretrained(
-            repo_id,
-            torch_dtype=dtype,
-            safety_checker=None,
-            requires_safety_checker=False,
-        )
-    )
+    kwargs: Dict[str, Any] = {
+        "torch_dtype": dtype,
+        "safety_checker": None,
+        "requires_safety_checker": False,
+    }
+    if variant:
+        kwargs["variant"] = variant
+    pipe = retry_load(lambda: StableDiffusionPipeline.from_pretrained(repo_id, **kwargs))
     pipe.scheduler = DPMSolverMultistepScheduler.from_config(
         pipe.scheduler.config, use_karras_sigmas=True
     )
@@ -84,7 +84,13 @@ def generate_ai_image(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     choice = (model_choice or "sd-turbo").strip().lower()
-    if choice == "realistic":
+    if choice in ("anime", "cartoon", "mistoon", "mistoon-anime"):
+        key = "mistoon-anime"
+        repo_id = "Yntec/mistoonAnime2"
+        loader = lambda: _load_sd15_base(repo_id, variant="fp16")
+        use_turbo = False
+        n_steps = steps if steps is not None else 20
+    elif choice == "realistic":
         key = "realistic-vision-v51"
         repo_id = "stablediffusionapi/realistic-vision-v51"
         loader = lambda: _load_sd15_base(repo_id)
@@ -140,10 +146,21 @@ def generate_ai_image(
     return gpu_slot.run_locked(key, loader, _infer)
 
 
-def _load_animatediff_lightning():
-    from diffusers import AnimateDiffPipeline, EulerDiscreteScheduler, MotionAdapter
+def _load_animatediff_lightning(base_style: str = "cinema", video_to_video: bool = False):
+    import gc
+    import torch
+    from diffusers import (
+        AnimateDiffPipeline,
+        AnimateDiffVideoToVideoPipeline,
+        AutoencoderKL,
+        EulerDiscreteScheduler,
+        MotionAdapter,
+        UNet2DConditionModel,
+        UNetMotionModel,
+    )
     from huggingface_hub import hf_hub_download
     from safetensors.torch import load_file
+    from transformers import CLIPTextModel, CLIPTokenizer
 
     device, dtype, _ = get_safe_diffusers_dtype()
     ckpt = retry_load(
@@ -152,25 +169,103 @@ def _load_animatediff_lightning():
             "animatediff_lightning_8step_diffusers.safetensors",
         )
     )
+    use_anime_base = (base_style or "").strip().lower() in ("anime", "ghibli", "cartoon", "pixar_3d", "mistoon-anime")
+    base_repo = "Yntec/mistoonAnime2" if use_anime_base else "stablediffusionapi/realistic-vision-v51"
+    sub_kwargs: Dict[str, Any] = {"variant": "fp16"} if use_anime_base else {}
+
+    # Build UNetMotionModel in fp16 first and free temporary modules before fp32 cast
+    # so 16 GB Windows systems never exceed virtual commit during UNet2d -> MotionUNet merge.
     adapter = MotionAdapter()
     adapter.load_state_dict(load_file(ckpt, device="cpu"))
-    adapter.to(dtype=dtype)
+    adapter.to(torch.float16)
 
-    pipe = retry_load(
-        lambda: AnimateDiffPipeline.from_pretrained(
-            "stablediffusionapi/realistic-vision-v51",
-            motion_adapter=adapter,
-            torch_dtype=dtype,
-            safety_checker=None,
-            requires_safety_checker=False,
+    unet2d = retry_load(
+        lambda: UNet2DConditionModel.from_pretrained(
+            base_repo, subfolder="unet", torch_dtype=torch.float16, **sub_kwargs
         )
     )
-    pipe.scheduler = EulerDiscreteScheduler.from_config(
-        pipe.scheduler.config,
-        timestep_spacing="trailing",
-        beta_schedule="linear",
+    prev_dtype = torch.get_default_dtype()
+    torch.set_default_dtype(torch.float16)
+    try:
+        mot_unet = UNetMotionModel.from_unet2d(unet2d, adapter)
+    finally:
+        torch.set_default_dtype(prev_dtype)
+    del unet2d, adapter
+    gc.collect()
+
+    if dtype != torch.float16:
+        mot_unet.to(dtype)
+
+    vae = retry_load(
+        lambda: AutoencoderKL.from_pretrained(base_repo, subfolder="vae", torch_dtype=dtype, **sub_kwargs)
+    )
+    te = retry_load(
+        lambda: CLIPTextModel.from_pretrained(base_repo, subfolder="text_encoder", torch_dtype=dtype, **sub_kwargs)
+    )
+    tok = retry_load(lambda: CLIPTokenizer.from_pretrained(base_repo, subfolder="tokenizer"))
+    sch = retry_load(
+        lambda: EulerDiscreteScheduler.from_pretrained(
+            base_repo,
+            subfolder="scheduler",
+            timestep_spacing="trailing",
+            beta_schedule="linear",
+        )
+    )
+
+    pipe_cls = AnimateDiffVideoToVideoPipeline if video_to_video else AnimateDiffPipeline
+    pipe = pipe_cls(
+        vae=vae,
+        text_encoder=te,
+        tokenizer=tok,
+        unet=mot_unet,
+        motion_adapter=None,
+        scheduler=sch,
     )
     return prepare_diffusers_pipe(pipe, device, upcast_vae=False)
+
+
+def _build_init_motion_frames(
+    init_image_path: Path,
+    width: int,
+    height: int,
+    frames_n: int,
+    motion: str = "zoom_in",
+) -> List[Image.Image]:
+    """Generate smooth eased base camera frames from an approved storyboard for I2V animation."""
+    src = Image.open(str(init_image_path)).convert("RGB")
+    over_w = int(round(width * 1.12))
+    over_h = int(round(height * 1.12))
+    scaled = src.resize((over_w, over_h), Image.Resampling.LANCZOS)
+    max_dx = over_w - width
+    max_dy = over_h - height
+    out_frames: List[Image.Image] = []
+    for idx in range(frames_n):
+        t = idx / max(1, frames_n - 1)
+        ease = 0.5 * (1.0 - np.cos(np.pi * t))
+        if motion == "pan_left":
+            x0 = int(round(max_dx * (1.0 - ease)))
+            y0 = max_dy // 2
+            crop = scaled.crop((x0, y0, x0 + width, y0 + height))
+        elif motion == "pan_right":
+            x0 = int(round(max_dx * ease))
+            y0 = max_dy // 2
+            crop = scaled.crop((x0, y0, x0 + width, y0 + height))
+        elif motion == "zoom_out":
+            zoom = 1.10 - 0.10 * ease
+            cw = int(round(width / zoom * 1.12))
+            ch = int(round(height / zoom * 1.12))
+            x0 = max(0, (over_w - cw) // 2)
+            y0 = max(0, (over_h - ch) // 2)
+            crop = scaled.crop((x0, y0, min(over_w, x0 + cw), min(over_h, y0 + ch))).resize((width, height), Image.Resampling.LANCZOS)
+        else:
+            zoom = 1.0 + 0.10 * ease
+            cw = int(round(over_w / zoom))
+            ch = int(round(over_h / zoom))
+            x0 = max(0, (over_w - cw) // 2)
+            y0 = max(0, (over_h - ch) // 2)
+            crop = scaled.crop((x0, y0, min(over_w, x0 + cw), min(over_h, y0 + ch))).resize((width, height), Image.Resampling.LANCZOS)
+        out_frames.append(crop)
+    return out_frames
 
 
 def _load_animatediff_classic():
@@ -266,10 +361,15 @@ def generate_local_animatediff_video(
     prompt: str,
     negative_prompt: str = "bad quality, blurry, distorted, flicker, watermark, deformed",
     variant: str = "lightning",
-    num_frames: int = 16,
+    base_style: str = "cinema",
+    init_image_path: Optional[Path] = None,
+    motion: str = "zoom_in",
+    strength: float = 0.72,
+    seamless_loop: bool = True,
+    num_frames: int = 12,
     steps: Optional[int] = None,
-    width: int = 512,
-    height: int = 288,
+    width: int = 448,
+    height: int = 256,
     fps: int = 8,
     target_width: int = 1280,
     target_height: int = 720,
@@ -278,8 +378,9 @@ def generate_local_animatediff_video(
     out_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """
-    Generate true local AI diffusion video using AnimateDiff-Lightning (8-step photorealistic)
-    or classic AnimateDiff, then upscale with optical-flow interpolation to crisp HD.
+    Generate true local AI diffusion video using AnimateDiff-Lightning (automatically
+    selecting MistoonAnime V2 for anime/cartoon styles or Realistic Vision V5.1 for cinema),
+    supporting approved Storyboard image-to-video conditioning + seamless loop + 24fps HD.
     """
     import torch
 
@@ -293,9 +394,16 @@ def generate_local_animatediff_video(
     use_lightning = variant != "classic"
     n_steps = steps if steps is not None else (8 if use_lightning else 15)
     n_steps = max(4, min(30, int(n_steps)))
-    guidance = 1.5 if use_lightning else 7.0
-    key = "animatediff-lightning" if use_lightning else "animatediff-classic"
-    loader = _load_animatediff_lightning if use_lightning else _load_animatediff_classic
+    use_v2v = bool(use_lightning and init_image_path is not None and init_image_path.exists())
+    use_anime_base = (base_style or "").strip().lower() in ("anime", "ghibli", "cartoon", "pixar_3d", "mistoon-anime")
+    guidance = 1.0 if (use_lightning and use_v2v) else (1.5 if use_lightning else 7.0)
+
+    if use_lightning:
+        key = f"animatediff-lightning-{'anime' if use_anime_base else 'real'}-{'v2v' if use_v2v else 't2v'}"
+        loader = lambda: _load_animatediff_lightning(base_style=base_style, video_to_video=use_v2v)
+    else:
+        key = "animatediff-classic"
+        loader = _load_animatediff_classic
 
     if out_path is None:
         out_path = VIDEO_OUT_DIR / f"anim_{uuid.uuid4().hex[:10]}.mp4"
@@ -305,17 +413,37 @@ def generate_local_animatediff_video(
         actual_seed = seed if seed is not None else int(torch.randint(0, 2**31 - 1, (1,)).item())
         gen = torch.Generator(device="cpu").manual_seed(int(actual_seed))
 
-        output = pipe(
-            prompt=prompt,
-            negative_prompt=negative_prompt,
-            num_frames=frames_n,
-            guidance_scale=guidance,
-            num_inference_steps=n_steps,
-            width=w,
-            height=h,
-            generator=gen,
-        )
-        frames = output.frames[0]
+        if use_v2v and init_image_path is not None:
+            init_frames = _build_init_motion_frames(init_image_path, w, h, frames_n, motion=motion)
+            output = pipe(
+                video=init_frames,
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                strength=max(0.45, min(0.85, float(strength))),
+                num_inference_steps=n_steps,
+                guidance_scale=guidance,
+                width=w,
+                height=h,
+                generator=gen,
+                decode_chunk_size=2,
+            )
+        else:
+            output = pipe(
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                num_frames=frames_n,
+                guidance_scale=guidance,
+                num_inference_steps=n_steps,
+                width=w,
+                height=h,
+                generator=gen,
+                decode_chunk_size=2,
+            )
+        frames = list(output.frames[0])
+        if seamless_loop and len(frames) >= 6:
+            # Smooth forward-back loop eliminates backward jump when repeated across 5-8s shots
+            frames = frames + list(reversed(frames[1:-1]))
+
         raw_mp4 = out_path.with_name(f"{out_path.stem}_raw.mp4")
         writer = imageio.get_writer(str(raw_mp4), fps=fps, codec="libx264", pixelformat="yuv420p")
         try:
@@ -340,6 +468,7 @@ def generate_local_animatediff_video(
         else:
             raw_mp4.replace(out_path)
 
+        base_label = "MistoonAnime V2" if use_anime_base else "Realistic Vision V5.1"
         return {
             "file_path": str(out_path),
             "filename": out_path.name,
@@ -347,11 +476,11 @@ def generate_local_animatediff_video(
             "height": target_height if smooth_to_24fps else h,
             "gen_width": w,
             "gen_height": h,
-            "frames": frames_n,
+            "frames": len(frames),
             "seed": actual_seed,
-            "duration_sec": round(frames_n / float(fps), 2),
+            "duration_sec": round(len(frames) / float(fps), 2),
             "model": (
-                "AnimateDiff-Lightning 8-Step (Realistic Vision V5.1)"
+                f"AnimateDiff-Lightning 8-Step ({base_label}{' I2V' if use_v2v else ''})"
                 if use_lightning
                 else "AnimateDiff v1.5.2 (DreamShaper 8)"
             ),

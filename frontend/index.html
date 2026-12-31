@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>D:\AI_Media_Studio — Zero-Credit AI Audio, Voice, SFX & Video</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=6" />
+  <title>AI Media Studio — Anime, Cartoon &amp; Cinema AI Production</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -13,8 +13,8 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <div>
-          <div class="brand-title">AI MEDIA STUDIO</div>
-          <div class="brand-sub">D:\AI_Media_Studio • 100% Free • Zero Paid Credits</div>
+          <div class="brand-title">AI MEDIA STUDIO <span class="brand-badge">FREE • LOCAL GPU</span></div>
+          <div class="brand-sub">Anime • 2D Cartoon • Film • Voice • Music • Zero Paid Credits</div>
         </div>
       </div>
 
@@ -46,10 +46,10 @@
 
     <div class="engine-bar" id="remote-engine-bar" style="display:none;">
       <div id="remote-engine-hint">
-        <strong>Remote Device Bridge:</strong> Run <code>D:\AI_Media_Studio\share_studio.bat</code> on Windows and paste the <code>https://...trycloudflare.com</code> URL (or click <strong>Generate Mobile Link</strong> from localhost).
+        <strong>Remote Device Bridge:</strong> Run <code>D:\AI_Media_Studio\share_studio.bat</code> on Windows and paste the tunnel URL (or click <strong>Generate Mobile Link</strong> from localhost).
       </div>
       <div class="engine-bar-controls">
-        <input id="backend-url-input" type="text" placeholder="https://your-tunnel.trycloudflare.com" />
+        <input id="backend-url-input" type="text" placeholder="https://your-tunnel.serveousercontent.com" />
         <button class="btn btn-primary btn-sm" id="btn-connect-backend" type="button">Connect Backend</button>
         <button class="btn btn-ghost btn-sm" id="btn-local-backend" type="button">Same-PC 127.0.0.1:7860</button>
         <button class="btn btn-primary btn-sm" id="btn-gen-share" type="button" style="display:none;">Generate Mobile Link</button>
@@ -57,20 +57,25 @@
     </div>
 
     <div class="workspace">
-      <!-- Sidebar -->
+      <!-- Navigation Rail -->
       <aside class="sidebar">
-        <nav class="nav-list">
-          <button class="nav-item active" data-tab="projects">🎬 Production Studio</button>
-          <button class="nav-item" data-tab="film">⚡ Quick AI Film</button>
-          <button class="nav-item" data-tab="video">🎥 Video &amp; Image</button>
-          <button class="nav-item" data-tab="audio">🎵 Music &amp; SFX</button>
-          <button class="nav-item" data-tab="voice">🎙️ Voice &amp; Dubbing</button>
-          <button class="nav-item" data-tab="colab">☁️ Colab Free GPU</button>
-          <button class="nav-item" data-tab="models">⚙️ Models &amp; Licenses</button>
-          <button class="nav-item" data-tab="gallery">🗂️ Gallery</button>
-        </nav>
+        <div>
+          <div class="nav-section-label">Story &amp; Production</div>
+          <nav class="nav-list">
+            <button class="nav-item active" data-tab="projects">🎬 Production Studio</button>
+            <button class="nav-item" data-tab="film">⚡ Quick Anime &amp; Film</button>
+            <button class="nav-item" data-tab="video">🎥 Animation &amp; Image</button>
+            <div class="nav-section-label">Audio &amp; Voice</div>
+            <button class="nav-item" data-tab="audio">🎵 Music &amp; SFX</button>
+            <button class="nav-item" data-tab="voice">🎙️ Voice &amp; Dubbing</button>
+            <div class="nav-section-label">Compute &amp; Library</div>
+            <button class="nav-item" data-tab="colab">☁️ Colab Free GPU</button>
+            <button class="nav-item" data-tab="models">⚙️ Models &amp; Licenses</button>
+            <button class="nav-item" data-tab="gallery">🗂️ Gallery</button>
+          </nav>
+        </div>
 
-        <!-- Active Job Card -->
+        <!-- Active Job HUD -->
         <div class="job-card" id="job-card">
           <div class="job-header">
             <span class="job-title" id="job-title">Idle</span>
@@ -79,7 +84,7 @@
           <div class="progress-track">
             <div class="progress-fill" id="job-bar" style="width: 0%"></div>
           </div>
-          <div class="job-msg" id="job-msg">Ready to generate locally on D:</div>
+          <div class="job-msg" id="job-msg">Ready to create Anime, Cartoons &amp; Film on D:</div>
         </div>
       </aside>
 
@@ -90,53 +95,73 @@
           <div class="panel-header">
             <div>
               <h1>End-to-End AI Production Studio</h1>
-              <p>One project • Character &amp; Environment Bibles • Storyboard Approval Gate • Quality Control • Resumable Tasks • Editable Timeline</p>
+              <p>Turn a story into consistent Character Bibles, Storyboards, Animated Shots, Dialogue, Music &amp; HD Export.</p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="proj-select" style="width:240px;"></select>
+              <select id="proj-select" style="width:230px;"></select>
               <button class="btn btn-ghost btn-sm" id="btn-new-proj">+ New Project</button>
               <button class="btn btn-danger btn-sm" id="btn-del-proj">Delete</button>
             </div>
           </div>
 
           <div class="metrics-strip" id="proj-metrics"></div>
+          <div class="stepper" id="proj-stepper"></div>
 
           <!-- Step 1: Project Brief / Script & Director -->
           <div class="pipeline-section" id="proj-create-box">
             <div class="section-top">
-              <h3>1. Project Setup &amp; AI Director (Script → Scenes → Shots)</h3>
+              <h3>1. Story Idea, Visual Style &amp; Animation Engine</h3>
               <select id="proj-mode" style="width:185px;">
                 <option value="creator">Creator Mode (Guided)</option>
                 <option value="professional">Professional Mode</option>
                 <option value="film_studio">Film Studio Mode</option>
               </select>
             </div>
+
+            <div class="starter-row">
+              <span class="starter-label">Try a Starter:</span>
+              <button type="button" class="starter-chip" data-starter="proj" data-preset="anime_duel">🌸 Anime Rooftop Samurai</button>
+              <button type="button" class="starter-chip" data-starter="proj" data-preset="cartoon_robot">🤖 2D Cartoon Robot &amp; Fox</button>
+              <button type="button" class="starter-chip" data-starter="proj" data-preset="ghibli_village">🍃 Ghibli River Magic</button>
+              <button type="button" class="starter-chip" data-starter="proj" data-preset="cinema_sindhu">🎬 Live-Action Courtyard</button>
+            </div>
+
+            <div class="field">
+              <label>Visual Style Preset</label>
+              <div class="style-grid" id="proj-style-cards"></div>
+            </div>
+
             <div class="row-2">
               <div class="field">
                 <label>Project Title</label>
-                <input id="proj-title" type="text" placeholder="e.g., Echoes by the Sindhu River (24s Scene)" />
+                <input id="proj-title" type="text" placeholder="e.g., Neon Blossom Anime Episode 1" />
               </div>
               <div class="row-3">
                 <div class="field">
-                  <label>Target Duration (s)</label>
-                  <input id="proj-dur" type="number" value="24" min="12" max="420" />
+                  <label>Duration (s)</label>
+                  <input id="proj-dur" type="number" value="20" min="12" max="420" />
                 </div>
                 <div class="field">
-                  <label>Style</label>
+                  <label>Style Key</label>
                   <select id="proj-style">
-                    <option value="cinema">Cinema (Veo-Style)</option>
-                    <option value="mythology">Epic Historical</option>
+                    <option value="anime">2D Anime Series (Cel-Shaded)</option>
+                    <option value="ghibli">Ghibli Hand-Painted Anime</option>
+                    <option value="cartoon">Classic 2D Cartoon (Bold Toon)</option>
+                    <option value="pixar_3d">Stylized 3D Cartoon (Pixar)</option>
+                    <option value="cinema">Photorealistic Cinema</option>
+                    <option value="mythology">Epic Historical / Mythology</option>
                     <option value="documentary">Documentary</option>
                     <option value="scifi">Sci-Fi</option>
-                    <option value="anime">Anime Film</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label>Video Engine</label>
+                  <label>Animation Engine</label>
                   <select id="proj-vbackend">
-                    <option value="local_cinema">Local Cinema HD (Realistic Vision)</option>
-                    <option value="local_animatediff_lightning">AnimateDiff-Lightning 8-Step</option>
-                    <option value="local_storyboard">Fast SD-Turbo</option>
+                    <option value="local_animatediff_anime">AI Anime/Cartoon Diffusion (AnimateDiff + Mistoon)</option>
+                    <option value="local_cartoon_2d">Controlled 2D Layered Rig (Character Cutout + Lipsync)</option>
+                    <option value="local_animatediff_lightning">AI Cinema Diffusion (AnimateDiff-Lightning)</option>
+                    <option value="local_cinema">HD Keyframe + 30fps Camera</option>
+                    <option value="local_storyboard">Fast SD-Turbo Motion</option>
                     <option value="colab_gpu">Free Colab T4 (Wan 2.1)</option>
                     <option value="colab_i2v_chain">Free Colab I2V Chain</option>
                   </select>
@@ -144,13 +169,13 @@
               </div>
             </div>
             <div class="field">
-              <label>Idea or Multi-Character Script (tip: use <code>Character: dialogue</code> lines for multi-character scenes)</label>
-              <textarea id="proj-script" rows="4" placeholder="SCENE: Sacred riverside courtyard at golden sunrise with stone lanterns&#10;Dadaji: Long ago, sages gathered along the Sindhu river to seek wisdom.&#10;Aarav: And did their stories travel across the entire world?&#10;Dadaji: Yes — wherever knowledge meets compassion, their legacy lives on."></textarea>
+              <label>Story Idea or Dialogue Script (supports prose or <code>Name: line</code> lines)</label>
+              <textarea id="proj-script" rows="4" placeholder="SCENE: Neon-lit Tokyo rooftop under falling cherry blossoms at sunset&#10;Ren: Look at the sky — the portal is opening above the shrine!&#10;Yuki: Hold steady, we can jump across before it closes!"></textarea>
             </div>
             <div class="row-3">
               <div class="field">
                 <label>Music Prompt</label>
-                <input id="proj-music" type="text" value="serene Indian bamboo flute and warm cinematic strings" />
+                <input id="proj-music" type="text" value="upbeat emotional anime orchestral rock with piano and strings" />
               </div>
               <div class="field">
                 <label>SFX Mode</label>
@@ -162,17 +187,17 @@
               </div>
               <div class="field">
                 <label>SFX Preset / Prompt</label>
-                <input id="proj-sfx-val" type="text" value="river" />
+                <input id="proj-sfx-val" type="text" value="wind" />
               </div>
             </div>
-            <button class="btn btn-primary" id="btn-create-project">Create Project &amp; Run AI Director</button>
+            <button class="btn btn-primary" id="btn-create-project">✨ Plan Project with AI Director</button>
           </div>
 
           <div id="proj-workspace" style="display:none;">
             <!-- Step 2: Character & Environment Bibles -->
             <div class="pipeline-section">
               <div class="section-top">
-                <h3>2. Character &amp; Environment Bibles (Consistency Gate)</h3>
+                <h3>2. Character &amp; Environment Bibles (Identity Lock)</h3>
                 <div style="display:flex;gap:8px;">
                   <button class="btn btn-primary btn-sm" id="btn-gen-bibles">Generate Reference Sheets</button>
                 </div>
@@ -183,7 +208,7 @@
             <!-- Step 3: Storyboard Approval Gate -->
             <div class="pipeline-section">
               <div class="section-top">
-                <h3>3. Storyboard Approval Gate &amp; Shot Plan</h3>
+                <h3>3. Storyboard Approval Gate &amp; Shot Framing</h3>
                 <div style="display:flex;gap:8px;">
                   <button class="btn btn-primary btn-sm" id="btn-gen-storyboards">Generate Storyboards</button>
                 </div>
@@ -194,11 +219,11 @@
             <!-- Step 4: Produce, Task Queue & Recovery -->
             <div class="pipeline-section">
               <div class="section-top">
-                <h3>4. Resumable Task Engine, Video &amp; Audio Production</h3>
+                <h3>4. Animation Render Queue &amp; Recovery</h3>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" id="btn-produce-gated">Produce Approved Shots &amp; Audio</button>
-                  <button class="btn btn-ghost btn-sm" id="btn-produce-auto">Run Full Auto-Demo</button>
-                  <button class="btn btn-ghost btn-sm" id="btn-resume-proj">Resume Failed / Pending Only</button>
+                  <button class="btn btn-primary btn-sm" id="btn-produce-gated">Animate Approved Shots</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-produce-auto">Run Full Auto-Produce</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-resume-proj">Resume Failed Only</button>
                 </div>
               </div>
               <div style="overflow-x:auto;">
@@ -209,7 +234,7 @@
                       <th>Task</th>
                       <th>Worker / Model</th>
                       <th>Status</th>
-                      <th>Attempts</th>
+                      <th>Tries</th>
                       <th>Error / Notes</th>
                       <th>Action</th>
                     </tr>
@@ -222,11 +247,11 @@
             <!-- Step 5: Editable Timeline, QC Report & Final Export -->
             <div class="pipeline-section">
               <div class="section-top">
-                <h3>5. Editable Timeline, Quality Control &amp; Export</h3>
+                <h3>5. Timeline Mix, QC Check &amp; MP4 Export</h3>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn btn-ghost btn-sm" id="btn-run-qc">Run QC Scan</button>
-                  <button class="btn btn-primary btn-sm" id="btn-render-timeline">Re-render Timeline (No AI Regen)</button>
-                  <a class="btn btn-ghost btn-sm" id="btn-download-archive" href="#" download>Export Project Archive (.zip)</a>
+                  <button class="btn btn-primary btn-sm" id="btn-render-timeline">Re-render Timeline</button>
+                  <a class="btn btn-ghost btn-sm" id="btn-download-archive" href="#" download>Export Archive (.zip)</a>
                 </div>
               </div>
               <div class="grid-2">
@@ -260,36 +285,67 @@
           </div>
         </section>
 
-        <!-- TAB 1: QUICK AI FILM -->
+        <!-- TAB 1: QUICK ANIME & FILM -->
         <section class="tab-panel" id="tab-film">
           <div class="panel-header">
             <div>
-              <h1>Full AI Film &amp; Reel Studio</h1>
-              <p>One prompt generates Voiceover, Music, Sound Effects, AI Visuals &amp; Subtitles into a finished MP4.</p>
+              <h1>Quick Anime, Cartoon &amp; Film Creator</h1>
+              <p>Pick a visual style + enter one prompt — generates multi-scene animated video, voiceover, music, SFX &amp; subtitles.</p>
             </div>
           </div>
 
           <div class="grid-2">
             <div class="card">
+              <div class="starter-row">
+                <span class="starter-label">Presets:</span>
+                <button type="button" class="starter-chip" data-starter="film" data-preset="anime_duel">🌸 Anime Adventure</button>
+                <button type="button" class="starter-chip" data-starter="film" data-preset="cartoon_robot">🤖 2D Cartoon Story</button>
+                <button type="button" class="starter-chip" data-starter="film" data-preset="ghibli_village">🍃 Ghibli Fantasy</button>
+                <button type="button" class="starter-chip" data-starter="film" data-preset="pixar_cat">🐾 3D Pixar Cat</button>
+              </div>
+
               <div class="field">
-                <label>Story / Video Prompt (English or Hindi)</label>
-                <textarea id="film-prompt" rows="4" placeholder="Example: Ancient rishis meditating beside the sacred Sindhu river at sunrise. Golden light shimmers on the water as wisdom echoes across generations."></textarea>
+                <label>Visual Style</label>
+                <div class="style-grid" id="film-style-cards"></div>
+                <select id="film-style" style="margin-top:6px;">
+                  <option value="anime">2D Anime Series (Cel-Shaded)</option>
+                  <option value="ghibli">Ghibli Hand-Painted Anime Film</option>
+                  <option value="cartoon">Classic 2D Cartoon (Bold Toon)</option>
+                  <option value="pixar_3d">Stylized 3D Cartoon (Pixar)</option>
+                  <option value="cinema">Photorealistic Cinema (Veo-Style)</option>
+                  <option value="documentary">Documentary</option>
+                  <option value="mythology">Epic Historical / Spiritual</option>
+                  <option value="scifi">Realistic Sci-Fi</option>
+                  <option value="none">Raw Prompt (No Enhancement)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Story / Animation Prompt (English or Hindi)</label>
+                <textarea id="film-prompt" rows="3" placeholder="Example: A spirited young anime swordsman dashes across cherry-blossom rooftops at golden sunset, glowing lanterns swaying in the wind."></textarea>
               </div>
 
               <div class="row-2">
                 <div class="field">
-                  <label>Video Engine</label>
+                  <label>Animation Engine</label>
                   <select id="film-video-backend">
-                    <option value="local_cinema">Local Cinema HD: Realistic Vision V5.1 + 30fps Motion</option>
-                    <option value="local_animatediff_lightning">Local AI Video: AnimateDiff-Lightning 8-Step + Optical Flow HD</option>
-                    <option value="local_storyboard">Local Fast: SD-Turbo + 30fps Motion</option>
-                    <option value="colab_gpu">Free Colab T4 GPU (Wan 2.1 / LTX 720p HD)</option>
-                    <option value="colab_i2v_chain">Free Colab T4 Shot-Chained I2V (Seamless Flow)</option>
-                    <option value="auto">Auto (Colab if connected, else Local Cinema HD)</option>
+                    <option value="local_animatediff_anime">AI Anime/Cartoon Diffusion (AnimateDiff + Mistoon)</option>
+                    <option value="local_cartoon_2d">Controlled 2D Layered Cel Animation (Fast + Crisp)</option>
+                    <option value="local_animatediff_lightning">AI Cinema Motion (AnimateDiff-Lightning HD)</option>
+                    <option value="local_cinema">HD Keyframes (Mistoon / Realistic) + 30fps Camera</option>
+                    <option value="local_storyboard">Fast SD-Turbo + 30fps Motion</option>
+                    <option value="colab_gpu">Free Colab T4 GPU (Wan 2.1 / LTX 720p)</option>
+                    <option value="colab_i2v_chain">Free Colab T4 I2V Shot Chaining</option>
+                    <option value="auto">Auto (Colab if connected, else Local)</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label>Output Format</label>
+                  <label>Aspect Ratio &amp; Resolution</label>
+                  <div class="ratio-row" id="film-ratio-pills" style="margin-bottom:6px;">
+                    <button type="button" class="ratio-pill active" data-res="1280x720">16:9 HD</button>
+                    <button type="button" class="ratio-pill" data-res="720x1280">9:16 Reels</button>
+                    <button type="button" class="ratio-pill" data-res="768x768">1:1 Square</button>
+                  </div>
                   <select id="film-res">
                     <option value="1280x720">1280×720 (HD 720p 16:9)</option>
                     <option value="1920x1080">1920×1080 (Full HD 1080p 16:9)</option>
@@ -302,152 +358,144 @@
 
               <div class="row-2">
                 <div class="field">
-                  <label>Cinema Style &amp; Prompt Enhancement</label>
-                  <select id="film-style">
-                    <option value="cinema">Photorealistic Cinema (Veo-Style)</option>
-                    <option value="documentary">National Geographic / Documentary</option>
-                    <option value="mythology">Epic Historical / Spiritual</option>
-                    <option value="scifi">Realistic Sci-Fi / Futuristic</option>
-                    <option value="anime">High-Budget Anime Film</option>
-                    <option value="none">Raw Prompt (No Enhancement)</option>
-                  </select>
-                </div>
-                <div class="field">
                   <label>Scene Transition</label>
                   <select id="film-transition">
                     <option value="dissolve">Seamless Dissolve (0.6s)</option>
                     <option value="fadeblack">Fade Through Black</option>
                     <option value="smoothleft">Smooth Camera Slide</option>
-                    <option value="cut">Hard Cut (No Overlap)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="row-2">
-                <div class="field">
-                  <label>Voiceover Engine</label>
-                  <select id="film-tts-engine">
-                    <option value="auto">Auto (Free Edge Neural + Offline fallback)</option>
-                    <option value="edge">Edge Neural (Hindi + EN, online free)</option>
-                    <option value="kokoro">Kokoro 82M (100% Offline English)</option>
-                    <option value="mms-hin">MMS-TTS (100% Offline Hindi)</option>
+                    <option value="cut">Hard Cut</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label>Voice Persona</label>
-                  <select id="film-voice"></select>
+                  <label>Voiceover Engine &amp; Persona</label>
+                  <div class="row-2">
+                    <select id="film-tts-engine">
+                      <option value="auto">Auto (Edge + Offline)</option>
+                      <option value="edge">Edge Neural (HI + EN)</option>
+                      <option value="kokoro">Kokoro 82M (Offline EN)</option>
+                      <option value="mms-hin">MMS Hindi (Offline)</option>
+                    </select>
+                    <select id="film-voice"></select>
+                  </div>
                 </div>
               </div>
 
-              <div class="field">
-                <label>AI Background Music Prompt (leave blank for none)</label>
-                <input id="film-music-prompt" type="text" value="serene cinematic flute and tanpura ambient soundtrack, warm emotional pads" />
-              </div>
-
-              <div class="row-2">
+              <div class="row-3">
                 <div class="field">
-                  <label>Sound Effects Mode</label>
+                  <label>Music Prompt</label>
+                  <input id="film-music-prompt" type="text" value="uplifting anime adventure orchestral flute and warm strings" />
+                </div>
+                <div class="field">
+                  <label>SFX Mode</label>
                   <select id="film-sfx-mode">
-                    <option value="dsp">Instant DSP Preset (Zero wait)</option>
-                    <option value="ai">AI AudioLDM Prompt (GTX 1650)</option>
+                    <option value="dsp">DSP Instant (Offline)</option>
+                    <option value="ai">AudioLDM AI SFX</option>
                     <option value="none">No SFX</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label>SFX Preset or Prompt</label>
-                  <input id="film-sfx-value" type="text" value="river" placeholder="river, rain, temple_bell, or AI prompt..." />
+                  <label>SFX Preset / Prompt</label>
+                  <input id="film-sfx-value" type="text" value="whoosh" placeholder="whoosh, wind, river, rain..." />
                 </div>
               </div>
 
               <label class="checkbox-row">
                 <input type="checkbox" id="film-subtitles" checked />
-                <span>Render burned-in subtitles (supports Hindi &amp; English)</span>
+                <span>Burn crisp subtitles (supports Hindi Devanagari &amp; English)</span>
               </label>
 
               <button class="btn btn-primary btn-lg" id="btn-run-film">
-                Generate Complete AI Film
+                🚀 Generate Complete Animated Film
               </button>
             </div>
 
             <div class="card output-card">
-              <h3>Preview &amp; Output</h3>
+              <h3>Preview &amp; Export</h3>
               <div class="preview-box" id="film-preview">
-                <div class="empty-state">Your rendered MP4 film will appear here.</div>
+                <div class="empty-state">Your rendered anime, cartoon, or cinema MP4 will play here.</div>
               </div>
               <div class="meta-bar" id="film-meta"></div>
             </div>
           </div>
         </section>
 
-        <!-- TAB 2: VIDEO & IMAGE -->
+        <!-- TAB 2: ANIMATION & IMAGE -->
         <section class="tab-panel" id="tab-video">
           <div class="panel-header">
             <div>
-              <h1>AI Video &amp; Image Generator</h1>
-              <p>Run SD-Turbo, DreamShaper 8, or AnimateDiff locally on GTX 1650 — or Wan 2.1 / LTX-Video on Free Colab T4.</p>
+              <h1>Single Shot Animator &amp; Image Studio</h1>
+              <p>Create true AnimateDiff-Lightning anime/cartoon clips, 2D layered cartoon rigs, or crisp single character frames.</p>
             </div>
           </div>
 
           <div class="grid-2">
             <div class="card">
               <div class="segmented" id="vis-mode-switch">
-                <button class="seg-btn active" data-vismode="video">AI Video Clip</button>
-                <button class="seg-btn" data-vismode="image">AI Image</button>
+                <button class="seg-btn active" data-vismode="video">🎞️ Animated Video</button>
+                <button class="seg-btn" data-vismode="image">🖼️ AI Image / Character</button>
               </div>
 
-              <div class="field">
-                <label>Prompt</label>
-                <textarea id="vis-prompt" rows="3" placeholder="Cinematic drone shot of snow-capped Himalayas glowing in golden sunset, volumetric clouds, hyperdetailed"></textarea>
-              </div>
+              <div class="style-grid" id="vis-style-cards"></div>
 
               <div class="field">
-                <label>Negative Prompt</label>
-                <input id="vis-neg" type="text" value="blurry, distorted, low quality, watermark, deformed" />
+                <label>Animation / Image Prompt</label>
+                <textarea id="vis-prompt" rows="3" placeholder="Cute blue cartoon robot chasing a glowing golden butterfly through a vibrant sunlit garden, joyful expression, flowing motion"></textarea>
               </div>
 
-              <div class="field">
-                <label>Cinema Style &amp; Realism Enhancer</label>
-                <select id="vis-style">
-                  <option value="cinema">Photorealistic Cinema (Veo-Style)</option>
-                  <option value="documentary">Documentary Realism</option>
-                  <option value="mythology">Epic Historical / Spiritual</option>
-                  <option value="scifi">Realistic Sci-Fi</option>
-                  <option value="anime">Anime Film</option>
-                  <option value="none">Raw Prompt (No Enhancement)</option>
-                </select>
+              <div class="row-2">
+                <div class="field">
+                  <label>Visual Style</label>
+                  <select id="vis-style">
+                    <option value="anime">2D Anime Series (Cel-Shaded)</option>
+                    <option value="ghibli">Ghibli Hand-Painted Anime</option>
+                    <option value="cartoon">Classic 2D Cartoon (Bold Toon)</option>
+                    <option value="pixar_3d">Stylized 3D Cartoon (Pixar)</option>
+                    <option value="cinema">Photorealistic Cinema</option>
+                    <option value="documentary">Documentary</option>
+                    <option value="mythology">Epic Historical / Spiritual</option>
+                    <option value="scifi">Realistic Sci-Fi</option>
+                    <option value="none">Raw Prompt (No Enhancement)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Negative Prompt</label>
+                  <input id="vis-neg" type="text" value="blurry, distorted, low quality, watermark, deformed" />
+                </div>
               </div>
 
               <div id="vis-video-opts">
                 <div class="row-2">
                   <div class="field">
-                    <label>Video Model / Backend</label>
+                    <label>Animation Engine</label>
                     <select id="vid-backend">
-                      <option value="local_animatediff_lightning">Local AI Video: AnimateDiff-Lightning 8-Step + Optical Flow HD</option>
-                      <option value="local_cinema">Local Realistic Vision V5.1 + 30fps HD Motion</option>
-                      <option value="local_storyboard">Local SD-Turbo + 30fps Motion (Fast)</option>
-                      <option value="local_animatediff">Local AnimateDiff Classic (DreamShaper 8)</option>
-                      <option value="colab_wan21">Colab Free T4: Wan 2.1 T2V 1.3B (720p HD)</option>
-                      <option value="colab_ltx">Colab Free T4: LTX-Video (720p HD)</option>
+                      <option value="local_animatediff_anime">AI Anime/Cartoon Video (AnimateDiff + Mistoon V2)</option>
+                      <option value="local_cartoon_2d">2D Layered Cel &amp; Particle Animator (Zero Flicker)</option>
+                      <option value="local_animatediff_lightning">AI Cinema Motion (AnimateDiff-Lightning 8-Step)</option>
+                      <option value="local_cinema">Style Keyframe (Mistoon / Realistic) + 30fps Camera</option>
+                      <option value="local_storyboard">Fast SD-Turbo + 30fps Camera</option>
+                      <option value="local_animatediff">AnimateDiff Classic (DreamShaper 8)</option>
+                      <option value="colab_wan21">Colab Free T4: Wan 2.1 T2V 1.3B</option>
+                      <option value="colab_ltx">Colab Free T4: LTX-Video</option>
                     </select>
                   </div>
                   <div class="field">
-                    <label>Camera Motion (Keyframe modes)</label>
+                    <label>Camera / Acting Motion</label>
                     <select id="vid-motion">
-                      <option value="zoom_in">Smooth Zoom In</option>
-                      <option value="zoom_out">Smooth Zoom Out</option>
-                      <option value="pan_right">Pan Right</option>
-                      <option value="pan_left">Pan Left</option>
+                      <option value="zoom_in">Smooth Push-In</option>
+                      <option value="pan_right">Dynamic Pan Right</option>
+                      <option value="pan_left">Dynamic Pan Left</option>
+                      <option value="zoom_out">Wide Reveal Pull-Out</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="row-3">
                   <div class="field">
-                    <label>Output Width</label>
+                    <label>Width</label>
                     <input id="vid-width" type="number" value="1280" step="64" />
                   </div>
                   <div class="field">
-                    <label>Output Height</label>
+                    <label>Height</label>
                     <input id="vid-height" type="number" value="720" step="64" />
                   </div>
                   <div class="field">
@@ -462,9 +510,10 @@
                   <div class="field">
                     <label>Image Model</label>
                     <select id="img-model">
-                      <option value="realistic">Realistic Vision V5.1 (Photorealistic HD)</option>
-                      <option value="sd-turbo">SD-Turbo (Local Fast)</option>
-                      <option value="dreamshaper">DreamShaper 8 (Artistic HD)</option>
+                      <option value="mistoon-anime">MistoonAnime V2 (2D Anime &amp; Cartoon)</option>
+                      <option value="realistic">Realistic Vision V5.1 (Photorealistic)</option>
+                      <option value="sd-turbo">SD-Turbo (Fast 4-Step)</option>
+                      <option value="dreamshaper">DreamShaper 8 (Artistic)</option>
                       <option value="colab">Colab SDXL-Turbo (1024px)</option>
                     </select>
                   </div>
@@ -490,13 +539,13 @@
                 </div>
               </div>
 
-              <button class="btn btn-primary btn-lg" id="btn-run-vis">Generate Visual</button>
+              <button class="btn btn-primary btn-lg" id="btn-run-vis">✨ Generate Shot</button>
             </div>
 
             <div class="card output-card">
-              <h3>Visual Preview</h3>
+              <h3>Shot Preview</h3>
               <div class="preview-box" id="vis-preview">
-                <div class="empty-state">Generated image or video will appear here.</div>
+                <div class="empty-state">Generated anime clip, cartoon animation, or image appears here.</div>
               </div>
               <div class="meta-bar" id="vis-meta"></div>
             </div>
@@ -507,18 +556,17 @@
         <section class="tab-panel" id="tab-audio">
           <div class="panel-header">
             <div>
-              <h1>AI Music, Sound Effects &amp; Audio Mixer</h1>
-              <p>Generate Music (MusicGen-Small), Sound Effects (AudioLDM + DSP), and mix tracks with auto-ducking.</p>
+              <h1>AI Music, Sound Effects &amp; Mixer</h1>
+              <p>Score your anime or cartoon with MusicGen-Small, AudioLDM SFX, 11 DSP foley presets, and auto-ducking mix.</p>
             </div>
           </div>
 
           <div class="grid-3">
-            <!-- Music Card -->
             <div class="card">
-              <h3>🎵 AI Music Generator</h3>
+              <h3>🎵 AI Music Score</h3>
               <div class="field">
                 <label>Music Description</label>
-                <textarea id="music-prompt" rows="3" placeholder="Lo-fi chill hip hop beats with warm electric piano and soft vinyl crackle"></textarea>
+                <textarea id="music-prompt" rows="3" placeholder="Playful upbeat cartoon marimba and bouncy brass melody"></textarea>
               </div>
               <div class="row-2">
                 <div class="field">
@@ -537,7 +585,6 @@
               <div class="mini-preview" id="music-preview"></div>
             </div>
 
-            <!-- SFX Card -->
             <div class="card">
               <h3>🔊 AI &amp; DSP Sound Effects</h3>
               <div class="field">
@@ -554,7 +601,7 @@
               </div>
               <div class="field" id="sfx-prompt-wrap" style="display:none">
                 <label>AI Sound Effect Prompt</label>
-                <input id="sfx-prompt" type="text" placeholder="Heavy thunderstorm with deep rolling thunder and rain on tin roof" />
+                <input id="sfx-prompt" type="text" placeholder="Anime sword slash whoosh with bright sparkle chime" />
               </div>
               <div class="field">
                 <label>Duration (sec)</label>
@@ -564,19 +611,18 @@
               <div class="mini-preview" id="sfx-preview"></div>
             </div>
 
-            <!-- Mixer Card -->
             <div class="card">
               <h3>🎚️ Multi-Track Mixer</h3>
               <div class="field">
-                <label>Voiceover Track (from Gallery)</label>
+                <label>Voiceover Track (Gallery)</label>
                 <select id="mix-voice"><option value="">None</option></select>
               </div>
               <div class="field">
-                <label>Music Track (from Gallery)</label>
+                <label>Music Track (Gallery)</label>
                 <select id="mix-music"><option value="">None</option></select>
               </div>
               <div class="field">
-                <label>SFX Track (from Gallery)</label>
+                <label>SFX Track (Gallery)</label>
                 <select id="mix-sfx"><option value="">None</option></select>
               </div>
               <div class="row-2">
@@ -599,8 +645,8 @@
         <section class="tab-panel" id="tab-voice">
           <div class="panel-header">
             <div>
-              <h1>AI Voiceover &amp; Multi-Speaker Dubbing</h1>
-              <p>Free neural voices in Hindi, Indian English, US/UK English — online via Edge-TTS or 100% offline via Kokoro 82M &amp; MMS-TTS.</p>
+              <h1>AI Character Voices &amp; Multi-Speaker Dubbing</h1>
+              <p>Free neural voices in Hindi &amp; English — Edge-TTS online or 100% offline via Kokoro 82M &amp; Meta MMS-TTS.</p>
             </div>
           </div>
 
@@ -609,16 +655,16 @@
               <h3>Single Voiceover</h3>
               <div class="field">
                 <label>Speech Text (English or देवनागरी हिंदी)</label>
-                <textarea id="tts-text" rows="4" placeholder="नमस्ते! यह एआई मीडिया स्टूडियो पूरी तरह से फ्री है और आपके D ड्राइव में चलता है।"></textarea>
+                <textarea id="tts-text" rows="4" placeholder="नमस्ते! आज हम एक शानदार एनिमे और कार्टून फिल्म बनाएंगे।"></textarea>
               </div>
               <div class="row-2">
                 <div class="field">
                   <label>Engine</label>
                   <select id="tts-engine">
-                    <option value="auto">Auto (Edge Neural + Offline fallback)</option>
+                    <option value="auto">Auto (Edge + Offline fallback)</option>
                     <option value="edge">Edge Neural (Online Free)</option>
-                    <option value="kokoro">Kokoro 82M (100% Offline EN)</option>
-                    <option value="mms-hin">MMS-TTS (100% Offline Hindi)</option>
+                    <option value="kokoro">Kokoro 82M (Offline EN)</option>
+                    <option value="mms-hin">MMS-TTS (Offline Hindi)</option>
                   </select>
                 </div>
                 <div class="field">
@@ -641,7 +687,7 @@
             </div>
 
             <div class="card">
-              <h3>Multi-Speaker Dialogue Builder</h3>
+              <h3>Multi-Speaker Character Dialogue</h3>
               <div id="dlg-lines" class="dlg-list"></div>
               <div class="row-2" style="margin-top: 10px;">
                 <button class="btn btn-ghost" id="btn-add-line">+ Add Dialogue Line</button>
@@ -657,7 +703,7 @@
           <div class="panel-header">
             <div>
               <h1>Free Google Colab 16GB T4 GPU Bridge</h1>
-              <p>Offload heavy cinema video models (Wan 2.1 T2V 1.3B, LTX-Video, SDXL-Turbo) to Google Colab's free GPU with zero paid credits.</p>
+              <p>Offload heavy cinema/anime video models (Wan 2.1 T2V 1.3B, LTX-Video, SDXL-Turbo) to free Google Colab T4 GPUs.</p>
             </div>
           </div>
 
@@ -668,7 +714,7 @@
                 <li>Download our ready-to-run Colab notebook below.</li>
                 <li>Open <a href="https://colab.research.google.com" target="_blank" rel="noreferrer">colab.research.google.com</a> and upload the notebook.</li>
                 <li>Select <strong>Runtime → Change runtime type → T4 GPU</strong>.</li>
-                <li>Run Cell 1, then Cell 2 — copy the printed <code>https://...trycloudflare.com</code> URL.</li>
+                <li>Run Cell 1 &amp; Cell 2, then paste the printed URL on the right.</li>
               </ol>
               <a class="btn btn-primary" id="btn-download-colab" href="/api/colab/notebook" download="AI_Media_Studio_Colab_GPU.ipynb">
                 Download Colab GPU Notebook (.ipynb)
@@ -679,7 +725,7 @@
               <h3>2. Connect to Local Studio</h3>
               <div class="field">
                 <label>Colab Public Worker URL</label>
-                <input id="colab-url-input" type="text" placeholder="https://example-words.trycloudflare.com" />
+                <input id="colab-url-input" type="text" placeholder="https://example.trycloudflare.com" />
               </div>
               <div class="row-2">
                 <button class="btn btn-primary" id="btn-connect-colab">Connect &amp; Test GPU</button>
@@ -692,12 +738,12 @@
           </div>
         </section>
 
-        <!-- TAB 6: MODELS & STORAGE -->
+        <!-- TAB 6: MODELS & LICENSES -->
         <section class="tab-panel" id="tab-models">
           <div class="panel-header">
             <div>
-              <h1>Models, Hardware &amp; D: Drive Storage</h1>
-              <p>All AI caches, Python packages, and generated media live inside <code>D:\AI_Media_Studio</code> so your C: drive stays free.</p>
+              <h1>Models, Hardware &amp; Licenses</h1>
+              <p>All weights, Python caches, SQLite projects, and renders stay cleanly inside your Studio folder.</p>
             </div>
           </div>
 
@@ -709,8 +755,8 @@
         <section class="tab-panel" id="tab-gallery">
           <div class="panel-header">
             <div>
-              <h1>Output Gallery</h1>
-              <p>Browse, play, mix, or download everything saved in <code>D:\AI_Media_Studio\outputs</code>.</p>
+              <h1>Media Output Gallery</h1>
+              <p>Play, download, mix, or delete every generated animation, image, voiceover, and soundtrack.</p>
             </div>
             <button class="btn btn-ghost" id="btn-refresh-gallery">Refresh</button>
           </div>
@@ -720,6 +766,7 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=6"></script>
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/static/js/app.js?v=7"></script>
 </body>
 </html>

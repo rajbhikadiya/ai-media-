@@ -9,6 +9,7 @@ from backend.core.model_registry import (
     is_model_installed,
     probe_hardware,
 )
+from backend.engines.prompt_enhancer import is_animation_style
 
 
 def select_model(
@@ -19,6 +20,7 @@ def select_model(
     require_commercial_safe: bool = False,
     hardware_override: Optional[Dict[str, Any]] = None,
     installed_override: Optional[Dict[str, bool]] = None,
+    style: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Select the best feasible model and execution target for a given task type.
@@ -90,9 +92,12 @@ def select_model(
             "rejected": rejected,
         }
 
-    def _rank(item: tuple[str, Dict[str, Any]]) -> tuple[int, int, int, int]:
+    anim_style = is_animation_style(style or "")
+
+    def _rank(item: tuple[str, Dict[str, Any]]) -> tuple[int, int, int, int, int]:
         k, sp = item
         pref_bonus = 1 if (preferred_model and k == preferred_model) else 0
+        style_bonus = 1 if (anim_style and k in ("mistoon-anime", "cartoon-2d-animator", "animatediff-lightning")) else 0
         q = int(sp.get("quality_score") or 50)
         s = int(sp.get("speed_score") or 50)
         if quality_target == "fast":
@@ -103,7 +108,7 @@ def select_model(
             primary = q + s
         # Prefer local_gpu over CPU fallback when scores tie
         worker_bonus = 2 if sp["_worker"] == "local_gpu" else (1 if sp["_worker"] == "colab_worker" else 0)
-        return (pref_bonus, primary, worker_bonus, -int(sp.get("min_vram_mb") or 0))
+        return (pref_bonus, style_bonus, primary, worker_bonus, -int(sp.get("min_vram_mb") or 0))
 
     ranked = sorted(candidates, key=_rank, reverse=True)
     best_key, best_spec = ranked[0]

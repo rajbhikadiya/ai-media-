@@ -5,6 +5,170 @@ let visMode = "video";
 let currentProjectId = null;
 
 // ---------------------------------------------------------------------------
+// Toast Notification System (Non-blocking Designer Feedback)
+// ---------------------------------------------------------------------------
+function showToast(msg, type = "info", durationMs = 4200) {
+  const box = $("toast-container");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = `toast toast-${type === "error" ? "err" : type === "ok" ? "ok" : "info"}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 220);
+  }, durationMs);
+}
+
+// ---------------------------------------------------------------------------
+// Designer Style Cards & Starter Presets
+// ---------------------------------------------------------------------------
+const STYLE_CARDS = [
+  { id: "anime", title: "🌸 2D Anime", sub: "Cel-shaded lineart" },
+  { id: "ghibli", title: "🍃 Ghibli Film", sub: "Hand-painted glow" },
+  { id: "cartoon", title: "🎨 2D Cartoon", sub: "Bold vibrant toon" },
+  { id: "pixar_3d", title: "🧸 3D Stylized", sub: "Pixar illumination" },
+  { id: "cinema", title: "🎬 Cinema", sub: "35mm photoreal" },
+  { id: "mythology", title: "🏛️ Mythology", sub: "Epic golden light" },
+  { id: "scifi", title: "🚀 Sci-Fi", sub: "Neon volumetric" },
+  { id: "documentary", title: "🌍 Documentary", sub: "Natural realism" },
+];
+
+const STARTER_PRESETS = {
+  anime_duel: {
+    title: "Tokyo Blossom Anime Episode 1",
+    style: "anime",
+    engine: "local_animatediff_anime",
+    music: "energetic emotional anime orchestral rock with piano and strings",
+    sfx: "wind",
+    projScript:
+      "SCENE: Neon-lit Tokyo rooftop under glowing cherry blossoms at sunset\n" +
+      "Ren: The portal above the ancient shrine is finally opening!\n" +
+      "Yuki: Hold on, let's leap across the rooftops together!\n" +
+      "Ren: Right beside you — full speed!",
+    filmPrompt:
+      "Two spirited anime heroes leaping across Tokyo rooftops under swirling pink cherry blossoms at sunset, glowing shrine lantern light.",
+  },
+  cartoon_robot: {
+    title: "Robo & Kitsune Cartoon Adventure",
+    style: "cartoon",
+    engine: "local_cartoon_2d",
+    music: "cheerful playful cartoon xylophone and bouncy woodwind adventure music",
+    sfx: "whoosh",
+    projScript:
+      "SCENE: Sunny magical floating meadow with colorful giant mushrooms and crystal stream\n" +
+      "Robo: Beep boop! Did that glowing butterfly just steal my battery key?\n" +
+      "Kitsune: Catch me if you can, clumsy metal friend — look toward the rainbow hill!\n" +
+      "Robo: Activating turbo bounce jets right now!",
+    filmPrompt:
+      "Cute rounded blue cartoon robot and cheerful orange fox chasing a giant glowing butterfly across a bright colorful animated meadow.",
+  },
+  ghibli_village: {
+    title: "Lantern Valley Ghibli Tale",
+    style: "ghibli",
+    engine: "local_animatediff_anime",
+    music: "gentle nostalgic studio ghibli acoustic piano, flute and warm waltz strings",
+    sfx: "river",
+    projScript:
+      "SCENE: Lush countryside riverside bakery cottage under fluffy towering summer clouds\n" +
+      "Yuki: Listen to the river breeze carrying flower petals over the wooden bridge.\n" +
+      "Aelira: Every lantern we float carries a quiet wish into the clouds.",
+    filmPrompt:
+      "Hand-painted lakeside village windmill turning slowly beside crystal clear water under towering glowing summer clouds and floating petals.",
+  },
+  pixar_cat: {
+    title: "Paws & Stars 3D Toon",
+    style: "pixar_3d",
+    engine: "local_animatediff_anime",
+    music: "whimsical warm orchestral pizzicato strings and dreamy glockenspiel",
+    sfx: "forest_birds",
+    projScript:
+      "A brave fluffy ginger kitten wearing tiny aviator goggles learns to fly a paper airplane above sunlit city rooftops.",
+    filmPrompt:
+      "Adorable big-eyed 3D cartoon ginger kitten in tiny leather aviator goggles soaring happily on a paper airplane above sunlit clouds.",
+  },
+  cinema_sindhu: {
+    title: "Echoes by the Sindhu River",
+    style: "cinema",
+    engine: "local_cinema",
+    music: "serene Indian bamboo flute and warm cinematic tanpura pads",
+    sfx: "river",
+    projScript:
+      "SCENE: Ancient stone river ghat courtyard at golden sunrise with calm glowing lanterns\n" +
+      "Dadaji: Long ago, sages gathered along these sacred waters to share stories of courage.\n" +
+      "Aarav: Did those stories really cross high mountains and deep oceans?\n" +
+      "Dadaji: Yes — wherever truth meets kindness, wisdom lives forever.",
+    filmPrompt:
+      "Wise elder sage and curious young boy beside an ancient sunlit stone river ghat with glowing brass lanterns at golden sunrise.",
+  },
+};
+
+function renderStyleGrid(containerId, selectId) {
+  const wrap = $(containerId);
+  const sel = $(selectId);
+  if (!wrap || !sel) return;
+  wrap.innerHTML = "";
+  STYLE_CARDS.forEach((st) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `style-tile ${sel.value === st.id ? "active" : ""}`;
+    btn.dataset.styleId = st.id;
+    btn.innerHTML = `<span class="st-title">${st.title}</span><span class="st-sub">${st.sub}</span>`;
+    btn.addEventListener("click", () => {
+      sel.value = st.id;
+      syncStyleTiles(containerId, st.id);
+      if (selectId === "vis-style" && visMode === "image") {
+        const isAnim = ["anime", "ghibli", "cartoon", "pixar_3d"].includes(st.id);
+        if ($("img-model")) $("img-model").value = isAnim ? "mistoon-anime" : "realistic";
+      }
+    });
+    wrap.appendChild(btn);
+  });
+  sel.addEventListener("change", () => syncStyleTiles(containerId, sel.value));
+}
+
+function syncStyleTiles(containerId, styleVal) {
+  const wrap = $(containerId);
+  if (!wrap) return;
+  wrap.querySelectorAll(".style-tile").forEach((b) => {
+    b.classList.toggle("active", b.dataset.styleId === styleVal);
+  });
+}
+
+document.querySelectorAll("[data-starter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.starter;
+    const preset = STARTER_PRESETS[btn.dataset.preset];
+    if (!preset) return;
+    if (mode === "proj") {
+      if ($("proj-title")) $("proj-title").value = preset.title;
+      if ($("proj-style")) $("proj-style").value = preset.style;
+      if ($("proj-vbackend")) $("proj-vbackend").value = preset.engine;
+      if ($("proj-music")) $("proj-music").value = preset.music;
+      if ($("proj-sfx-val")) $("proj-sfx-val").value = preset.sfx;
+      if ($("proj-script")) $("proj-script").value = preset.projScript;
+      syncStyleTiles("proj-style-cards", preset.style);
+    } else if (mode === "film") {
+      if ($("film-style")) $("film-style").value = preset.style;
+      if ($("film-video-backend")) $("film-video-backend").value = preset.engine;
+      if ($("film-music-prompt")) $("film-music-prompt").value = preset.music;
+      if ($("film-sfx-value")) $("film-sfx-value").value = preset.sfx;
+      if ($("film-prompt")) $("film-prompt").value = preset.filmPrompt;
+      syncStyleTiles("film-style-cards", preset.style);
+    }
+    showToast(`Loaded "${preset.title}" preset!`, "ok", 2500);
+  });
+});
+
+document.querySelectorAll("#film-ratio-pills .ratio-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#film-ratio-pills .ratio-pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    if ($("film-res")) $("film-res").value = btn.dataset.res;
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Navigation
 // ---------------------------------------------------------------------------
 document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -36,6 +200,9 @@ $("sfx-mode").addEventListener("change", () => {
   $("sfx-prompt-wrap").style.display = mode === "dsp" ? "none" : "block";
 });
 
+// ---------------------------------------------------------------------------
+// Cloud UI & Tunnel Backend Connector
+// ---------------------------------------------------------------------------
 const IS_LOCAL_HOST = ["127.0.0.1", "localhost", ""].includes(window.location.hostname);
 const qpBackend = new URLSearchParams(window.location.search).get("backend");
 if (qpBackend) {
@@ -69,7 +236,7 @@ function syncEngineBar(connected = null, errMsg = "") {
   if ($("backend-url-input") && !$("backend-url-input").matches(":focus")) {
     $("backend-url-input").value = apiBase || "";
   }
-  if (!IS_LOCAL_HOST && bar && (connected !== true)) {
+  if (!IS_LOCAL_HOST && bar && connected !== true) {
     bar.style.display = "flex";
   }
   if (connected === true && dot && txt) {
@@ -81,10 +248,10 @@ function syncEngineBar(connected = null, errMsg = "") {
     if ($("remote-engine-hint")) {
       if (!apiBase && !IS_LOCAL_HOST) {
         $("remote-engine-hint").innerHTML =
-          `<strong>Mobile / Other Device:</strong> <code>127.0.0.1</code> only works on the PC itself. On Windows run <code>D:\\AI_Media_Studio\\share_studio.bat</code>, then open the printed <strong>Phone / Other PC</strong> link or paste the <code>https://...trycloudflare.com</code> URL below.`;
+          `<strong>Mobile / Other Device:</strong> Run <code>D:\\AI_Media_Studio\\share_studio.bat</code> on Windows, then open the printed <strong>Phone / Other PC</strong> link or paste the <code>https://...</code> tunnel URL below.`;
       } else if (errMsg) {
         $("remote-engine-hint").innerHTML =
-          `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>D:\\AI_Media_Studio\\share_studio.bat</code> on your PC and paste the fresh <code>https://...trycloudflare.com</code> link.`;
+          `<strong>Backend not reachable (${apiBase || "localhost"}):</strong> Start <code>D:\\AI_Media_Studio\\share_studio.bat</code> on Windows to refresh your mobile tunnel link.`;
       }
     }
   }
@@ -97,7 +264,7 @@ async function triggerShareTunnel() {
   const hint = $("remote-engine-hint");
   const bar = $("remote-engine-bar");
   if (bar) bar.style.display = "flex";
-  if (hint) hint.innerHTML = `<strong>Starting free HTTPS Cloudflare Quick Tunnel...</strong> Please wait a few seconds.`;
+  if (hint) hint.innerHTML = `<strong>Starting free HTTPS tunnel for phones &amp; other devices...</strong>`;
   try {
     const info = await api("/api/tunnel/start", { method: "POST" });
     if (info.running && info.share_url) {
@@ -106,6 +273,7 @@ async function triggerShareTunnel() {
       }
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(info.share_url).catch(() => {});
+        showToast("Mobile share link created & copied to clipboard!", "ok");
       }
     } else {
       if (hint) hint.innerHTML = `<strong>Tunnel error:</strong> ${info.error || "Could not create tunnel."}`;
@@ -171,7 +339,7 @@ async function runJob(kindLabel, endpoint, payload) {
   $("job-title").textContent = kindLabel;
   $("job-pct").textContent = "5%";
   $("job-bar").style.width = "5%";
-  $("job-msg").textContent = "Submitting job...";
+  $("job-msg").textContent = "Starting task...";
 
   const { job_id } = await api(endpoint, {
     method: "POST",
@@ -188,6 +356,7 @@ async function runJob(kindLabel, endpoint, payload) {
     if (job.status === "completed") {
       refreshSystemStatus();
       loadGallery();
+      showToast(`${kindLabel} completed!`, "ok", 3000);
       return job.result;
     }
     if (job.status === "failed") {
@@ -278,22 +447,27 @@ function populateSfxPresets() {
 }
 
 $("btn-unload-gpu").addEventListener("click", async () => {
-  await api("/api/gpu/unload", { method: "POST" });
-  refreshSystemStatus();
+  try {
+    await api("/api/gpu/unload", { method: "POST" });
+    refreshSystemStatus();
+    showToast("GPU VRAM freed.", "info");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 });
 
 // ---------------------------------------------------------------------------
-// Tab 1: Full Film
+// Tab 1: Quick Anime & Film
 // ---------------------------------------------------------------------------
 $("btn-run-film").addEventListener("click", async () => {
   const prompt = $("film-prompt").value.trim();
-  if (!prompt) return alert("Please enter a story or video prompt.");
+  if (!prompt) return showToast("Please enter a story or animation prompt.", "error");
   const [w, h] = $("film-res").value.split("x").map(Number);
 
   const btn = $("btn-run-film");
   btn.disabled = true;
   try {
-    const res = await runJob("Full AI Film", "/api/generate/film", {
+    const res = await runJob("Animated Film", "/api/generate/film", {
       prompt,
       style: $("film-style").value,
       transition: $("film-transition").value,
@@ -314,18 +488,18 @@ $("btn-run-film").addEventListener("click", async () => {
       <a class="btn btn-ghost btn-sm" href="${mediaUrl(res.url)}" download="${res.filename}">Download MP4</a>
     `;
   } catch (err) {
-    alert("Film generation error: " + err.message);
+    showToast("Film generation error: " + err.message, "error", 6000);
   } finally {
     btn.disabled = false;
   }
 });
 
 // ---------------------------------------------------------------------------
-// Tab 2: Video & Image
+// Tab 2: Animation & Image
 // ---------------------------------------------------------------------------
 $("btn-run-vis").addEventListener("click", async () => {
   const prompt = $("vis-prompt").value.trim();
-  if (!prompt) return alert("Please enter a prompt.");
+  if (!prompt) return showToast("Please enter a prompt first.", "error");
   const btn = $("btn-run-vis");
   btn.disabled = true;
   const stepsVal = $("vis-steps").value ? Number($("vis-steps").value) : null;
@@ -352,7 +526,7 @@ $("btn-run-vis").addEventListener("click", async () => {
       const dur = Number($("vid-dur").value);
       const backend = $("vid-backend").value;
       const isColab = backend.startsWith("colab_");
-      const res = await runJob("AI Video", "/api/generate/video", {
+      const res = await runJob("AI Animation", "/api/generate/video", {
         prompt,
         negative_prompt: $("vis-neg").value,
         backend,
@@ -372,7 +546,7 @@ $("btn-run-vis").addEventListener("click", async () => {
       `;
     }
   } catch (err) {
-    alert("Visual generation failed: " + err.message);
+    showToast("Visual generation failed: " + err.message, "error", 6000);
   } finally {
     btn.disabled = false;
   }
@@ -383,7 +557,7 @@ $("btn-run-vis").addEventListener("click", async () => {
 // ---------------------------------------------------------------------------
 $("btn-gen-music").addEventListener("click", async () => {
   const prompt = $("music-prompt").value.trim();
-  if (!prompt) return alert("Enter a music prompt.");
+  if (!prompt) return showToast("Enter a music prompt.", "error");
   const btn = $("btn-gen-music");
   btn.disabled = true;
   try {
@@ -394,7 +568,7 @@ $("btn-gen-music").addEventListener("click", async () => {
     });
     renderAudioPreview("music-preview", res);
   } catch (err) {
-    alert("Music generation error: " + err.message);
+    showToast("Music error: " + err.message, "error", 5000);
   } finally {
     btn.disabled = false;
   }
@@ -404,7 +578,7 @@ $("btn-gen-sfx").addEventListener("click", async () => {
   const mode = $("sfx-mode").value;
   const prompt = $("sfx-prompt").value.trim();
   const preset = $("sfx-preset").value;
-  if (mode !== "dsp" && !prompt) return alert("Enter an SFX prompt.");
+  if (mode !== "dsp" && !prompt) return showToast("Enter an SFX prompt.", "error");
   const btn = $("btn-gen-sfx");
   btn.disabled = true;
   try {
@@ -416,7 +590,7 @@ $("btn-gen-sfx").addEventListener("click", async () => {
     });
     renderAudioPreview("sfx-preview", res);
   } catch (err) {
-    alert("SFX error: " + err.message);
+    showToast("SFX error: " + err.message, "error", 5000);
   } finally {
     btn.disabled = false;
   }
@@ -427,7 +601,7 @@ $("btn-mix-audio").addEventListener("click", async () => {
   const music_rel = $("mix-music").value || null;
   const sfx_rel = $("mix-sfx").value || null;
   if (!voice_rel && !music_rel && !sfx_rel) {
-    return alert("Select at least one track from the dropdowns.");
+    return showToast("Select at least one track from the dropdowns.", "error");
   }
   const btn = $("btn-mix-audio");
   btn.disabled = true;
@@ -441,7 +615,7 @@ $("btn-mix-audio").addEventListener("click", async () => {
     });
     renderAudioPreview("mix-preview", res);
   } catch (err) {
-    alert("Mix error: " + err.message);
+    showToast("Mix error: " + err.message, "error", 5000);
   } finally {
     btn.disabled = false;
   }
@@ -452,7 +626,7 @@ $("btn-mix-audio").addEventListener("click", async () => {
 // ---------------------------------------------------------------------------
 $("btn-gen-tts").addEventListener("click", async () => {
   const text = $("tts-text").value.trim();
-  if (!text) return alert("Enter text to speak.");
+  if (!text) return showToast("Enter text to speak.", "error");
   const btn = $("btn-gen-tts");
   btn.disabled = true;
   try {
@@ -465,7 +639,7 @@ $("btn-gen-tts").addEventListener("click", async () => {
     });
     renderAudioPreview("tts-preview", res);
   } catch (err) {
-    alert("TTS error: " + err.message);
+    showToast("TTS error: " + err.message, "error", 5000);
   } finally {
     btn.disabled = false;
   }
@@ -500,7 +674,7 @@ $("btn-gen-dlg").addEventListener("click", async () => {
       });
     }
   });
-  if (!lines.length) return alert("Add at least one dialogue line.");
+  if (!lines.length) return showToast("Add at least one dialogue line.", "error");
   const btn = $("btn-gen-dlg");
   btn.disabled = true;
   try {
@@ -510,7 +684,7 @@ $("btn-gen-dlg").addEventListener("click", async () => {
     });
     renderAudioPreview("dlg-preview", res);
   } catch (err) {
-    alert("Dialogue error: " + err.message);
+    showToast("Dialogue error: " + err.message, "error", 5000);
   } finally {
     btn.disabled = false;
   }
@@ -536,19 +710,23 @@ async function updateColabUI(statusObj) {
     $("colab-text").textContent = "Colab: Disconnected";
     $("colab-status-box").innerHTML = `
       <span class="badge badge-warn">Not Connected</span>
-      <div style="margin-top:8px;">${statusObj.error || "Paste your Colab trycloudflare.com URL above."}</div>
+      <div style="margin-top:8px;">${statusObj.error || "Paste your Colab worker URL above."}</div>
     `;
   }
 }
 
 $("btn-connect-colab").addEventListener("click", async () => {
   const url = $("colab-url-input").value.trim();
-  if (!url) return alert("Paste the Colab worker URL first.");
-  const res = await api("/api/colab/connect", {
-    method: "POST",
-    body: JSON.stringify({ url }),
-  });
-  updateColabUI(res);
+  if (!url) return showToast("Paste the Colab worker URL first.", "error");
+  try {
+    const res = await api("/api/colab/connect", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    });
+    updateColabUI(res);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 });
 
 $("btn-ping-colab").addEventListener("click", async () => {
@@ -587,8 +765,8 @@ async function loadModels() {
       m.target === "colab_worker"
         ? `<span class="badge badge-info">Colab T4 Worker</span>`
         : m.installed
-        ? `<span class="badge badge-ok">Ready on D:</span>`
-        : `<span class="badge badge-warn">Not Installed</span>`;
+        ? `<span class="badge badge-ok">Ready Locally</span>`
+        : `<span class="badge badge-warn">Download Required</span>`;
     const licBadge = m.commercial_safe
       ? `<span class="badge badge-ok">Commercial OK</span>`
       : `<span class="badge badge-warn">Non-Commercial / Check License</span>`;
@@ -603,15 +781,15 @@ async function loadModels() {
         <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">${m.description}</div>
         <div style="font-size:0.75rem;color:var(--muted);line-height:1.5;">
           <div>Repo: <code>${m.repo_id}</code></div>
-          <div>Est. Disk: ${m.est_size_gb} GB • Min VRAM: ${m.min_vram_mb} MB • ${m.feasibility_reason}</div>
-          <div>Code License: <strong>${m.code_license}</strong></div>
-          <div>Weight License: <strong>${m.weight_license}</strong> ${licBadge}</div>
+          <div>Disk: ${m.est_size_gb} GB • Min VRAM: ${m.min_vram_mb} MB • ${m.feasibility_reason}</div>
+          <div>Code: <strong>${m.code_license}</strong></div>
+          <div>Weights: <strong>${m.weight_license}</strong> ${licBadge}</div>
         </div>
       </div>
       ${
         canDownload
           ? `<button class="btn ${m.installed ? "btn-ghost" : "btn-primary"} btn-sm" data-dl="${m.key}">
-               ${m.installed ? "Verify / Re-download" : "Download to D:"}
+               ${m.installed ? "Verify / Re-download" : "Download Model"}
              </button>`
           : ""
       }
@@ -624,7 +802,7 @@ async function loadModels() {
           await runJob(`Download ${m.key}`, "/api/models/download", { model_key: m.key });
           loadModels();
         } catch (err) {
-          alert("Download failed: " + err.message);
+          showToast("Download failed: " + err.message, "error", 6000);
         } finally {
           btn.disabled = false;
         }
@@ -642,7 +820,7 @@ async function loadGallery() {
   try {
     data = await api("/api/gallery");
   } catch (err) {
-    $("gallery-grid").innerHTML = `<div class="empty-state">Connect your running D:\\AI_Media_Studio backend to browse generated media files.</div>`;
+    $("gallery-grid").innerHTML = `<div class="empty-state">Connect your running Studio backend to browse generated animations, images &amp; audio.</div>`;
     return;
   }
   const grid = $("gallery-grid");
@@ -663,7 +841,7 @@ async function loadGallery() {
   }
 
   if (!data.items.length) {
-    grid.innerHTML = `<div class="empty-state">No generated files yet. Create audio, images, or videos!</div>`;
+    grid.innerHTML = `<div class="empty-state">No generated files yet. Create anime, cartoon animations, music, or voice!</div>`;
     return;
   }
 
@@ -692,6 +870,7 @@ async function loadGallery() {
     `;
     card.querySelector("[data-del]").addEventListener("click", async () => {
       await fetch(apiUrl(`/api/gallery/item?url=${encodeURIComponent(item.url)}`), { method: "DELETE" });
+      showToast(`Deleted ${item.filename}`, "info");
       loadGallery();
     });
     grid.appendChild(card);
@@ -701,13 +880,42 @@ async function loadGallery() {
 $("btn-refresh-gallery").addEventListener("click", loadGallery);
 
 // ---------------------------------------------------------------------------
-// Tab 0: End-to-End Production Studio (SQLite Projects, Bibles, QC, Timeline)
+// Tab 0: End-to-End Production Studio
 // ---------------------------------------------------------------------------
 function qcBadge(status) {
   if (status === "PASS") return `<span class="badge badge-ok">QC PASS</span>`;
   if (status === "REVIEW") return `<span class="badge badge-warn">QC REVIEW</span>`;
   if (status === "FAIL") return `<span class="badge badge-fail">QC FAIL</span>`;
   return `<span class="badge badge-info">${status || "pending"}</span>`;
+}
+
+function renderStepper(bundle = null) {
+  const wrap = $("proj-stepper");
+  if (!wrap) return;
+  if (!bundle) {
+    wrap.innerHTML = `
+      <div class="step-pill active"><span class="step-num">1</span>Story &amp; Style</div>
+      <div class="step-pill"><span class="step-num">2</span>Character Bibles</div>
+      <div class="step-pill"><span class="step-num">3</span>Storyboards</div>
+      <div class="step-pill"><span class="step-num">4</span>Animate &amp; Audio</div>
+      <div class="step-pill"><span class="step-num">5</span>QC &amp; Export</div>
+    `;
+    return;
+  }
+  const hasBibles = (bundle.characters || []).some((c) => c.reference_asset_id);
+  const hasSb = (bundle.shots || []).some((s) => s.storyboard_asset_id);
+  const hasVid = (bundle.shots || []).some((s) => s.video_asset_id);
+  const hasFinal = Boolean(bundle.project?.final_asset_id);
+  const steps = [
+    { num: 1, label: "Story Planned", state: "done" },
+    { num: 2, label: "Character Bibles", state: hasBibles ? "done" : "active" },
+    { num: 3, label: "Storyboards", state: hasSb ? "done" : (hasBibles ? "active" : "") },
+    { num: 4, label: "Animate & Audio", state: hasVid ? "done" : (hasSb ? "active" : "") },
+    { num: 5, label: "QC & Export", state: hasFinal ? "done" : (hasVid ? "active" : "") },
+  ];
+  wrap.innerHTML = steps
+    .map((s) => `<div class="step-pill ${s.state}"><span class="step-num">${s.num}</span>${s.label}</div>`)
+    .join("");
 }
 
 async function loadProjectsList(selectId = null) {
@@ -718,10 +926,11 @@ async function loadProjectsList(selectId = null) {
     $("proj-workspace").style.display = "none";
     $("proj-create-box").style.display = "block";
     $("proj-metrics").innerHTML = "";
+    renderStepper(null);
     return;
   }
   const sel = $("proj-select");
-  sel.innerHTML = `<option value="">-- Select Saved Project --</option>`;
+  sel.innerHTML = `<option value="">-- New / Select Project --</option>`;
   data.projects.forEach((p) => {
     const o = document.createElement("option");
     o.value = p.id;
@@ -736,6 +945,7 @@ async function loadProjectsList(selectId = null) {
     $("proj-workspace").style.display = "none";
     $("proj-create-box").style.display = "block";
     $("proj-metrics").innerHTML = "";
+    renderStepper(null);
   }
 }
 
@@ -749,6 +959,7 @@ async function openProject(pid) {
 function renderProjectWorkspace(bundle) {
   $("proj-workspace").style.display = "block";
   $("proj-create-box").style.display = "none";
+  renderStepper(bundle);
 
   const m = bundle.metrics || {};
   $("proj-metrics").innerHTML = `
@@ -777,7 +988,7 @@ function renderProjectWorkspace(bundle) {
         <span class="badge ${ch.approved ? "badge-ok" : "badge-warn"}">${ch.approved ? "Approved" : "Pending"}</span>
       </div>
       ${ref?.url ? `<img src="${mediaUrl(ref.url)}" alt="${ch.name}" />` : `<div class="empty-state">Reference not generated yet</div>`}
-      <div style="font-size:0.78rem;color:var(--muted);">${ch.appearance}<br/>Clothing: ${ch.clothing}<br/>Voice: <code>${ch.voice_id || "auto"}</code></div>
+      <div style="font-size:0.78rem;color:var(--muted);">${ch.appearance}<br/>Outfit: ${ch.clothing}<br/>Voice: <code>${ch.voice_id || "auto"}</code></div>
       <button class="btn ${ch.approved ? "btn-ghost" : "btn-primary"} btn-sm" data-appchar="${ch.id}">
         ${ch.approved ? "Approved" : "Approve Character"}
       </button>
@@ -911,34 +1122,41 @@ $("btn-new-proj").addEventListener("click", () => {
   $("proj-select").value = "";
   $("proj-workspace").style.display = "none";
   $("proj-create-box").style.display = "block";
+  renderStepper(null);
 });
 
 $("btn-del-proj").addEventListener("click", async () => {
   if (!currentProjectId) return;
   await fetch(apiUrl(`/api/projects/${currentProjectId}`), { method: "DELETE" });
   currentProjectId = null;
+  showToast("Project deleted.", "info");
   loadProjectsList();
 });
 
 $("btn-create-project").addEventListener("click", async () => {
   const script = $("proj-script").value.trim();
-  if (!script) return alert("Enter a brief or script first.");
-  const bundle = await api("/api/projects", {
-    method: "POST",
-    body: JSON.stringify({
-      title: $("proj-title").value.trim() || null,
-      brief: script.split("\n")[0].slice(0, 140),
-      script_text: script,
-      target_duration_sec: Number($("proj-dur").value),
-      style: $("proj-style").value,
-      video_backend: $("proj-vbackend").value,
-      music_prompt: $("proj-music").value.trim(),
-      sfx_mode: $("proj-sfx-mode").value,
-      sfx_value: $("proj-sfx-val").value.trim(),
-      studio_mode: $("proj-mode").value,
-    }),
-  });
-  await loadProjectsList(bundle.project.id);
+  if (!script) return showToast("Enter a story idea or script first.", "error");
+  try {
+    const bundle = await api("/api/projects", {
+      method: "POST",
+      body: JSON.stringify({
+        title: $("proj-title").value.trim() || null,
+        brief: script.split("\n")[0].slice(0, 140),
+        script_text: script,
+        target_duration_sec: Number($("proj-dur").value),
+        style: $("proj-style").value,
+        video_backend: $("proj-vbackend").value,
+        music_prompt: $("proj-music").value.trim(),
+        sfx_mode: $("proj-sfx-mode").value,
+        sfx_value: $("proj-sfx-val").value.trim(),
+        studio_mode: $("proj-mode").value,
+      }),
+    });
+    showToast("AI Director created scenes, characters & shot plan!", "ok");
+    await loadProjectsList(bundle.project.id);
+  } catch (err) {
+    showToast(err.message, "error", 5000);
+  }
 });
 
 $("btn-gen-bibles").addEventListener("click", async () => {
@@ -955,26 +1173,26 @@ $("btn-gen-storyboards").addEventListener("click", async () => {
 
 $("btn-produce-gated").addEventListener("click", async () => {
   if (!currentProjectId) return;
-  await runJob("Produce Approved", `/api/projects/${currentProjectId}/produce`, { enforce_gates: true });
+  await runJob("Animate Approved Shots", `/api/projects/${currentProjectId}/produce`, { enforce_gates: true });
   openProject(currentProjectId);
 });
 
 $("btn-produce-auto").addEventListener("click", async () => {
   if (!currentProjectId) return;
-  await runJob("Full Auto Demo", `/api/projects/${currentProjectId}/produce`, { enforce_gates: false });
+  await runJob("Full Auto-Produce", `/api/projects/${currentProjectId}/produce`, { enforce_gates: false });
   openProject(currentProjectId);
 });
 
 $("btn-resume-proj").addEventListener("click", async () => {
   if (!currentProjectId) return;
-  await runJob("Resume Tasks", `/api/projects/${currentProjectId}/resume?enforce_gates=false`, {});
+  await runJob("Resume Failed Tasks", `/api/projects/${currentProjectId}/resume?enforce_gates=false`, {});
   openProject(currentProjectId);
 });
 
 $("btn-run-qc").addEventListener("click", async () => {
   if (!currentProjectId) return;
   const qc = await api(`/api/projects/${currentProjectId}/qc/run`, { method: "POST" });
-  alert(`QC scanned ${qc.checked} asset(s).`);
+  showToast(`QC scanned ${qc.checked} asset(s).`, "ok");
   openProject(currentProjectId);
 });
 
@@ -991,8 +1209,12 @@ $("btn-render-timeline").addEventListener("click", async () => {
 });
 
 // Boot
-addDialogueRow("Aarav", "दादाजी, आज हमें कौन सी कहानी सुनाओगे?", "hi-IN-MadhurNeural");
-addDialogueRow("Dadaji", "आज मैं तुम्हें हिमालय के ऋषियों की कहानी सुनाऊँगा।", "hi-IN-SwaraNeural");
+renderStyleGrid("proj-style-cards", "proj-style");
+renderStyleGrid("film-style-cards", "film-style");
+renderStyleGrid("vis-style-cards", "vis-style");
+renderStepper(null);
+addDialogueRow("Yuki", "Look at the glowing lantern above the rooftops!", "en-US-AriaNeural");
+addDialogueRow("Ren", "Let's race across before midnight!", "en-US-AndrewNeural");
 syncEngineBar();
 refreshSystemStatus();
 loadProjectsList();

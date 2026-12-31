@@ -1,6 +1,7 @@
 {
   "models": [
     {
+      "key": "sd-turbo",
       "name": "SD-Turbo (Fast Local Image AI)",
       "task_types": [
         "image",
@@ -25,12 +26,12 @@
         "vae/diffusion_pytorch_model.fp16.safetensors"
       ],
       "description": "Fast 1-4 step distilled image generator tuned for 4 GB VRAM.",
-      "key": "sd-turbo",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "realistic-vision-v51",
       "name": "Realistic Vision V5.1 (Photorealistic HD)",
       "task_types": [
         "image",
@@ -55,12 +56,42 @@
         "vae/diffusion_pytorch_model.safetensors"
       ],
       "description": "Photorealistic SD 1.5 cinema checkpoint for lifelike characters, environments & storyboards.",
-      "key": "realistic-vision-v51",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "mistoon-anime",
+      "name": "Mistoon Anime V2 (2D Anime & Cartoon SD1.5)",
+      "task_types": [
+        "image",
+        "storyboard",
+        "character_ref",
+        "env_ref"
+      ],
+      "repo_id": "Yntec/mistoonAnime2",
+      "target": "local_gpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 1800,
+      "min_ram_gb": 8.0,
+      "est_size_gb": 2.03,
+      "quality_score": 91,
+      "speed_score": 74,
+      "code_license": "Apache-2.0 (Diffusers)",
+      "weight_license": "CreativeML Open RAIL-M",
+      "commercial_safe": true,
+      "license_notes": "CreativeML Open RAIL-M open model weights; fp16 safetensors (~2.03 GB).",
+      "required_patterns": [
+        "unet/diffusion_pytorch_model.fp16.safetensors",
+        "vae/diffusion_pytorch_model.fp16.safetensors"
+      ],
+      "description": "Dedicated 2D anime, studio cel-shading & colorful cartoon checkpoint compatible with AnimateDiff-Lightning.",
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
+    },
+    {
+      "key": "sd15-dreamshaper",
       "name": "DreamShaper 8 (Artistic SD 1.5)",
       "task_types": [
         "image",
@@ -84,12 +115,12 @@
         "vae/diffusion_pytorch_model.fp16.safetensors"
       ],
       "description": "Stylized artistic SD 1.5 checkpoint for fantasy and illustrated scenes.",
-      "key": "sd15-dreamshaper",
       "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "animatediff-lightning",
       "name": "AnimateDiff-Lightning (8-Step Local Video)",
       "task_types": [
         "video"
@@ -100,25 +131,49 @@
       "min_vram_mb": 2400,
       "min_ram_gb": 10.0,
       "est_size_gb": 0.9,
-      "quality_score": 82,
+      "quality_score": 88,
       "speed_score": 68,
       "code_license": "Apache-2.0 (Diffusers)",
       "weight_license": "Apache-2.0 (ByteDance AnimateDiff-Lightning)",
       "commercial_safe": true,
-      "license_notes": "Requires realistic-vision-v51 base weights (CreativeML Open RAIL++-M).",
+      "license_notes": "Requires realistic-vision-v51 or mistoon-anime base weights.",
       "required_files": [
         "animatediff_lightning_8step_diffusers.safetensors"
       ],
       "requires_models": [
         "realistic-vision-v51"
       ],
-      "description": "8-step distilled motion adapter paired with Realistic Vision V5.1 + optical-flow upscale.",
-      "key": "animatediff-lightning",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "description": "8-step distilled motion adapter paired automatically with MistoonAnime (anime/cartoon) or Realistic Vision.",
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "cartoon-2d-animator",
+      "name": "2D Layered Cel & Rig Animator (Built-in)",
+      "task_types": [
+        "video"
+      ],
+      "repo_id": "builtin:animator_2d",
+      "target": "local_cpu",
+      "supports_cpu_fallback": true,
+      "min_vram_mb": 0,
+      "min_ram_gb": 2.0,
+      "est_size_gb": 0.0,
+      "quality_score": 64,
+      "speed_score": 94,
+      "code_license": "MIT (PIL / NumPy / FFmpeg)",
+      "weight_license": "No extra video weights required",
+      "commercial_safe": true,
+      "license_notes": "Flicker-free layered parallax background, character cutout acting, squash/stretch, particles & speech sync.",
+      "builtin": true,
+      "description": "Controlled 2D cartoon & anime animation keeping exact Character Bible identity across shots.",
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Runs locally on CPU"
+    },
+    {
+      "key": "local-cinema-motion",
       "name": "Local Cinema Motion (Keyframe + 30fps Camera)",
       "task_types": [
         "video"
@@ -139,12 +194,12 @@
         "unet/diffusion_pytorch_model.safetensors"
       ],
       "description": "Deterministic 30fps eased camera motion & sharpening from approved HD keyframes.",
-      "key": "local-cinema-motion",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "ffmpeg-kenburns-fallback",
       "name": "FFmpeg Deterministic Storyboard Animator",
       "task_types": [
         "video"
@@ -163,12 +218,12 @@
       "license_notes": "Zero-VRAM non-AI deterministic video fallback.",
       "builtin": true,
       "description": "Always-available CPU motion compiler turning approved frames into HD video.",
-      "key": "ffmpeg-kenburns-fallback",
-      "installed": false,
+      "installed": true,
       "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasibility_reason": "Runs locally on CPU"
     },
     {
+      "key": "colab-wan21",
       "name": "Wan 2.1 T2V 1.3B (Colab Free T4 GPU)",
       "task_types": [
         "video"
@@ -186,12 +241,12 @@
       "commercial_safe": true,
       "license_notes": "Runs remotely on user's temporary free Google Colab T4 session.",
       "description": "High-motion open-weights cinema text-to-video executed on Google Colab T4.",
-      "key": "colab-wan21",
       "installed": false,
-      "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasible": false,
+      "feasibility_reason": "Connect Colab GPU worker to use"
     },
     {
+      "key": "colab-ltx-i2v",
       "name": "LTX-Video I2V (Colab Free T4 Shot Chaining)",
       "task_types": [
         "video",
@@ -210,12 +265,12 @@
       "commercial_safe": true,
       "license_notes": "Verify Lightricks LTX-Video weight license for large-scale commercial use.",
       "description": "Animates approved storyboard images directly on Free Colab T4.",
-      "key": "colab-ltx-i2v",
       "installed": false,
-      "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasible": false,
+      "feasibility_reason": "Connect Colab GPU worker to use"
     },
     {
+      "key": "musicgen-small",
       "name": "MusicGen Small (Local AI Music)",
       "task_types": [
         "music"
@@ -236,12 +291,12 @@
         "model.safetensors"
       ],
       "description": "300M transformer generating instrumental soundtrack stems locally.",
-      "key": "musicgen-small",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "audioldm-sfx",
       "name": "AudioLDM Small v2 (Local AI SFX)",
       "task_types": [
         "sfx"
@@ -263,12 +318,12 @@
         "vae/diffusion_pytorch_model.safetensors"
       ],
       "description": "Latent diffusion sound effects generator for foley and ambience.",
-      "key": "audioldm-sfx",
-      "installed": false,
-      "feasible": false,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "installed": true,
+      "feasible": true,
+      "feasibility_reason": "Fits local GPU (4096 MB VRAM)"
     },
     {
+      "key": "dsp-sfx",
       "name": "Procedural DSP SFX Synthesizer (Built-in)",
       "task_types": [
         "sfx",
@@ -288,12 +343,12 @@
       "license_notes": "100% deterministic offline procedural audio synthesis.",
       "builtin": true,
       "description": "Instant zero-VRAM sound effects (rain, river, thunder, temple bell, wind, fire, etc.).",
-      "key": "dsp-sfx",
-      "installed": false,
+      "installed": true,
       "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasibility_reason": "Runs locally on CPU"
     },
     {
+      "key": "edge-tts",
       "name": "Edge Neural TTS (Free Online Voices)",
       "task_types": [
         "tts"
@@ -312,12 +367,12 @@
       "license_notes": "Free zero-credit online voice endpoint; offline fallback uses Kokoro/MMS.",
       "builtin": true,
       "description": "Multilingual Hindi & English neural speech synthesis without API keys.",
-      "key": "edge-tts",
-      "installed": false,
+      "installed": true,
       "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasibility_reason": "Runs locally on CPU"
     },
     {
+      "key": "kokoro-onnx",
       "name": "Kokoro 82M ONNX (Offline Neural TTS)",
       "task_types": [
         "tts"
@@ -336,12 +391,12 @@
       "license_notes": "Permissive Apache-2.0 offline neural English TTS weights.",
       "required_kokoro": true,
       "description": "Fast 100% offline 82M neural English speech synthesizer.",
-      "key": "kokoro-onnx",
-      "installed": false,
+      "installed": true,
       "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasibility_reason": "Runs locally on CPU"
     },
     {
+      "key": "mms-tts-hin",
       "name": "Meta MMS-TTS Hindi (Offline Voice)",
       "task_types": [
         "tts"
@@ -362,15 +417,9 @@
         "model.safetensors"
       ],
       "description": "100% offline Hindi neural speech synthesizer.",
-      "key": "mms-tts-hin",
-      "installed": false,
+      "installed": true,
       "feasible": true,
-      "feasibility_reason": "Connect local D:\\AI_Media_Studio backend to verify weights & GPU"
+      "feasibility_reason": "Runs locally on CPU"
     }
-  ],
-  "hardware": {
-    "ram_available_gb": "-",
-    "ram_total_gb": "-",
-    "gpu_name": "Remote / Not Connected"
-  }
+  ]
 }

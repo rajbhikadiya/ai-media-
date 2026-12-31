@@ -22,6 +22,7 @@ from backend.engines.colab_client import (
     colab_generate_image,
     colab_generate_video,
 )
+from backend.engines.animator_2d import animate_2d_layered_shot
 from backend.engines.image_video_engine import (
     animate_image_ken_burns,
     generate_ai_image,
@@ -43,6 +44,7 @@ class ImageAdapter(BaseModelAdapter):
         t0 = time.time()
         choice_map = {
             "realistic-vision-v51": "realistic",
+            "mistoon-anime": "mistoon-anime",
             "sd15-dreamshaper": "dreamshaper",
             "sd-turbo": "sd-turbo",
         }
@@ -98,10 +100,15 @@ class VideoAdapter(BaseModelAdapter):
             )
         elif model_key == "animatediff-lightning":
             aw, ah = (512, 288) if width > height else ((288, 512) if height > width else (384, 384))
+            init_sb = Path(storyboard_path) if (storyboard_path and Path(storyboard_path).exists()) else None
             res = generate_local_animatediff_video(
                 prompt=params["prompt"],
                 negative_prompt=params.get("negative_prompt") or "blurry, flicker, deformed, watermark",
                 variant="lightning",
+                base_style=params.get("style") or "cinema",
+                init_image_path=init_sb,
+                motion=params.get("motion") or "zoom_in",
+                seamless_loop=True,
                 num_frames=int(params.get("num_frames") or 16),
                 steps=int(params.get("steps") or 8),
                 width=aw,
@@ -111,16 +118,54 @@ class VideoAdapter(BaseModelAdapter):
                 seed=params.get("seed"),
                 out_path=out_path,
             )
+        elif model_key == "cartoon-2d-animator":
+            bg_raw = params.get("env_ref_path") or storyboard_path
+            bg_path = Path(bg_raw) if (bg_raw and Path(bg_raw).exists()) else None
+            if bg_path is None:
+                bg_path = out_path.with_suffix(".bg2d.png")
+                gw, gh = (768, 432) if width > height else ((432, 768) if height > width else (512, 512))
+                st = (params.get("style") or "anime").lower()
+                generate_ai_image(
+                    prompt=params["prompt"],
+                    negative_prompt=params.get("negative_prompt") or "blurry, deformed",
+                    model_choice="mistoon-anime" if st in ("anime", "ghibli", "cartoon", "pixar_3d") else "sd-turbo",
+                    width=gw,
+                    height=gh,
+                    out_path=bg_path,
+                )
+            char_raw = params.get("character_ref_path")
+            char_path = Path(char_raw) if (char_raw and Path(char_raw).exists()) else None
+            voice_raw = params.get("voice_path")
+            voice_path = Path(voice_raw) if (voice_raw and Path(voice_raw).exists()) else None
+            res = animate_2d_layered_shot(
+                background_path=bg_path,
+                character_path=char_path,
+                voice_path=voice_path,
+                duration_sec=duration,
+                width=width,
+                height=height,
+                fps=24,
+                motion=params.get("motion") or "zoom_in",
+                style=(params.get("style") or "anime").lower(),
+                subtitle=subtitle,
+                out_path=out_path,
+            )
         else:
             # local-cinema-motion or ffmpeg-kenburns-fallback: animate approved storyboard frame (or generate one)
             src_img = Path(storyboard_path) if (storyboard_path and Path(storyboard_path).exists()) else None
             if src_img is None:
                 src_img = out_path.with_suffix(".keyframe.png")
                 gw, gh = (768, 432) if width > height else ((432, 768) if height > width else (512, 512))
+                st = (params.get("style") or "cinema").lower()
+                m_ch = (
+                    "mistoon-anime"
+                    if st in ("anime", "ghibli", "cartoon", "pixar_3d")
+                    else ("realistic" if model_key == "local-cinema-motion" else "sd-turbo")
+                )
                 generate_ai_image(
                     prompt=params["prompt"],
                     negative_prompt=params.get("negative_prompt") or "blurry, deformed",
-                    model_choice="realistic" if model_key == "local-cinema-motion" else "sd-turbo",
+                    model_choice=m_ch,
                     width=gw,
                     height=gh,
                     out_path=src_img,

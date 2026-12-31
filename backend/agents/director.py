@@ -23,7 +23,7 @@ from backend.database.repositories import (
     update_project,
     update_shot,
 )
-from backend.engines.prompt_enhancer import STYLE_PROFILES, enhance_prompt
+from backend.engines.prompt_enhancer import STYLE_PROFILES, enhance_prompt, is_animation_style
 
 _DEFAULT_CHAR_VOICES_EN = ["en-US-AndrewNeural", "en-US-AriaNeural", "en-GB-RyanNeural", "en-GB-SoniaNeural"]
 _DEFAULT_CHAR_VOICES_HI = ["hi-IN-MadhurNeural", "hi-IN-SwaraNeural", "en-IN-PrabhatNeural", "en-IN-NeerjaNeural"]
@@ -43,35 +43,101 @@ def _contains_devanagari(text: str) -> bool:
     return any("\u0900" <= ch <= "\u097F" for ch in text)
 
 
-def _infer_character_look(name: str, context: str, idx: int) -> Dict[str, str]:
+def _infer_character_look(name: str, context: str, idx: int, style: str = "cinema") -> Dict[str, str]:
     lower = f"{name} {context}".lower()
+    is_anim = is_animation_style(style)
     if any(w in lower for w in ("sage", "rishi", "dadaji", "grandfather", "elder", "monk")):
         return {
             "role": "elder / mentor",
-            "appearance": f"{name}, wise elderly Indian man with silver-white beard, calm expressive eyes, warm weathered skin",
+            "appearance": f"{name}, wise elderly man with silver-white beard, calm expressive eyes",
             "clothing": "flowing ivory and saffron cotton shawl over traditional dhoti",
             "distinguishing_features": "wooden rudraksha mala beads, gentle posture",
         }
-    if any(w in lower for w in ("aarav", "boy", "child", "student", "young")):
+    if any(w in lower for w in ("robot", "mecha", "bot", "android")):
+        return {
+            "role": "robot companion",
+            "appearance": f"{name}, charming expressive rounded robot with glowing cyan visor eyes",
+            "clothing": "sleek painted cobalt and white articulated armor plating",
+            "distinguishing_features": "floating antenna light and cheerful metallic joints",
+        }
+    if any(w in lower for w in ("cat", "kitten", "neko", "tom")):
+        return {
+            "role": "feline character",
+            "appearance": f"{name}, expressive stylized cat with big bright eyes, twitching whiskers, sleek fur",
+            "clothing": "playful agile silhouette with striped tail",
+            "distinguishing_features": "exaggerated comical cartoon ears and lively paws",
+        }
+    if any(w in lower for w in ("mouse", "jerry", "fox", "kitsune", "rabbit", "bunny")):
+        species = "clever tiny mouse" if any(w in lower for w in ("mouse", "jerry")) else ("agile amber fox" if "fox" in lower or "kitsune" in lower else "lively cartoon rabbit")
+        return {
+            "role": "nimble trickster",
+            "appearance": f"{name}, {species} with oversized expressive ears and bright sparkling eyes",
+            "clothing": "sleek colorful fur patterns and agile stance",
+            "distinguishing_features": "mischievous energetic grin",
+        }
+    if any(w in lower for w in ("ninja", "shinobi", "samurai", "swordsman", "warrior")):
+        return {
+            "role": "anime warrior",
+            "appearance": f"{name}, determined young anime warrior with spiky dark hair and sharp glowing eyes",
+            "clothing": "stylized indigo combat tunic with flowing crimson scarf",
+            "distinguishing_features": "windswept dynamic hair and katana hilt at waist",
+        }
+    if any(w in lower for w in ("wizard", "witch", "mage", "sorcerer")):
+        return {
+            "role": "arcane mage",
+            "appearance": f"{name}, spirited young mage with luminous starry eyes and windblown hair",
+            "clothing": "emerald wizard cloak trimmed with golden trim and wide pointed hat",
+            "distinguishing_features": "glowing crystal-tipped wooden staff",
+        }
+    if any(w in lower for w in ("aarav", "boy", "kai", "child", "student", "young", "kid")):
         return {
             "role": "young protagonist",
             "appearance": f"{name}, curious young boy with dark tousled hair, bright attentive eyes",
-            "clothing": "simple earth-toned linen kurta and vest",
-            "distinguishing_features": "expressive face lit by firelight",
+            "clothing": "vibrant indigo anime hoodie and scarf" if is_anim else "simple earth-toned linen kurta and vest",
+            "distinguishing_features": "expressive animated silhouette" if is_anim else "expressive face lit by firelight",
         }
-    if any(w in lower for w in ("woman", "girl", "maya", "aria", "queen", "devi")):
+    if any(w in lower for w in ("woman", "girl", "maya", "aria", "yuki", "sakura", "queen", "princess", "devi")):
         return {
             "role": "lead character",
-            "appearance": f"{name}, expressive woman with dark braided hair and warm natural features",
-            "clothing": "deep emerald embroidered cloak over handwoven dress",
-            "distinguishing_features": "brass pendant necklace",
+            "appearance": f"{name}, expressive young woman with flowing dark hair and warm eyes",
+            "clothing": "vibrant emerald and cream flowing jacket" if is_anim else "deep emerald embroidered cloak over handwoven dress",
+            "distinguishing_features": "golden hair ribbon" if is_anim else "brass pendant necklace",
         }
+    if is_anim:
+        anim_presets = [
+            ("hero protagonist", f"{name}, expressive stylized anime protagonist with bright eyes and tousled hair", "crisp cobalt jacket with flowing crimson scarf", "lively dynamic pose"),
+            ("companion", f"{name}, cheerful stylized cartoon companion with large expressive eyes", "sunny yellow hoodie and backpack", "bright expressive smile"),
+        ]
+        role, app, cloth, feat = anim_presets[idx % len(anim_presets)]
+        return {"role": role, "appearance": app, "clothing": cloth, "distinguishing_features": feat}
     presets = [
         ("lead character", f"{name}, expressive adult traveler in late 20s with sharp features", "weathered dark wool coat and scarf", "leather satchel"),
         ("companion", f"{name}, thoughtful companion in early 30s with warm eyes", "olive utility jacket over textured shirt", "brass compass"),
     ]
     role, app, cloth, feat = presets[idx % len(presets)]
     return {"role": role, "appearance": app, "clothing": cloth, "distinguishing_features": feat}
+
+
+def _extract_prose_characters(raw_text: str) -> List[str]:
+    """Detect named characters or clear animal/character archetypes from plain prose briefs."""
+    stop = {
+        "Scene", "The", "At", "In", "On", "A", "An", "Once", "Long", "And", "When", "After",
+        "Tokyo", "Himalayas", "Sindhu", "Ghibli", "Anime", "Cartoon", "Pixar", "Sunday",
+    }
+    found: List[str] = []
+    for tok in re.findall(r"\b[A-Z][a-z]{2,14}\b", raw_text):
+        if tok not in stop and tok not in found:
+            found.append(tok)
+    if found:
+        return found[:2]
+    lower = raw_text.lower()
+    for noun, label in [
+        ("robot", "Robo"), ("cat", "Neko"), ("fox", "Kitsune"), ("dragon", "Ryuu"),
+        ("ninja", "Ren"), ("wizard", "Aelira"), ("girl", "Yuki"), ("boy", "Kai"),
+    ]:
+        if noun in lower and label not in found:
+            found.append(label)
+    return found[:2] or ["Hero"]
 
 
 def _parse_script_lines(raw_text: str) -> List[Dict[str, str]]:
@@ -111,28 +177,26 @@ def compose_shot_prompt(
     environments_by_id: Dict[str, Dict[str, Any]],
     style: str = "cinema",
 ) -> Dict[str, str]:
-    """Build a consistent shot prompt combining Shot + Character Bible + Environment Bible."""
+    """Build a consistent shot prompt within CLIP's token budget preserving setting + character + action."""
     parts: List[str] = []
     framing = shot.get("camera_framing") or "medium shot"
     action = (shot.get("action") or "").strip()
     parts.append(f"{framing}, {action}" if action else framing)
 
+    env = environments_by_id.get(shot.get("environment_id") or "")
+    if env:
+        env_desc = ", ".join(x for x in (env.get("description"), env.get("lighting")) if x)
+        if env_desc:
+            parts.append(env_desc)
+
     for cid in shot.get("character_ids") or []:
         ch = characters_by_id.get(cid)
         if ch:
             desc = ", ".join(
-                x for x in (ch.get("appearance"), ch.get("clothing"), ch.get("distinguishing_features")) if x
+                x for x in (ch.get("appearance"), ch.get("clothing")) if x
             )
             if desc:
                 parts.append(desc)
-
-    env = environments_by_id.get(shot.get("environment_id") or "")
-    if env:
-        env_desc = ", ".join(
-            x for x in (env.get("description"), env.get("lighting"), env.get("palette"), env.get("time_of_day")) if x
-        )
-        if env_desc:
-            parts.append(env_desc)
 
     raw_prompt = ", ".join(p for p in parts if p)
     return enhance_prompt(raw_prompt, style=style, for_video=True)
@@ -188,17 +252,18 @@ def create_and_plan_project(
     beats = _parse_script_lines(script_text)
 
     # Extract Environment Bible
+    is_anim = is_animation_style(style)
     env_texts = [b["text"] for b in beats if b["type"] == "env"]
-    env_desc = env_texts[0] if env_texts else (brief or "scenic riverside courtyard under glowing twilight sky")
+    env_desc = env_texts[0] if env_texts else (brief or ("sunlit colorful animated town sky and cobbled street" if is_anim else "scenic riverside courtyard under glowing twilight sky"))
     env = create_environment(
         {
             "project_id": pid,
             "name": "Primary Location",
             "description": env_desc,
-            "palette": "warm amber gold, deep slate shadows, natural earth tones",
-            "lighting": "soft golden directional rim light, natural atmospheric depth",
-            "atmosphere": "calm serene air with gentle drifting mist",
-            "time_of_day": "golden hour",
+            "palette": "vibrant luminous cel-shaded palette, rich sky gradients" if is_anim else "warm amber gold, deep slate shadows, natural earth tones",
+            "lighting": "bright expressive rim light, crisp shadows" if is_anim else "soft golden directional rim light, natural atmospheric depth",
+            "atmosphere": "clear lively air with subtle drifting particles" if is_anim else "calm serene air with gentle drifting mist",
+            "time_of_day": "bright afternoon" if is_anim else "golden hour",
             "approved": 0,
         },
         db_path=db_path,
@@ -211,8 +276,9 @@ def create_and_plan_project(
             sp = b["speaker"]
             if sp not in speaker_names:
                 speaker_names.append(sp)
-    if not speaker_names:
-        speaker_names = ["Narrator"]
+    if not speaker_names or speaker_names == ["Narrator"]:
+        inferred = _extract_prose_characters(script_text)
+        speaker_names = inferred if speaker_names == ["Narrator"] or not speaker_names else speaker_names
 
     char_map: Dict[str, Dict[str, Any]] = {}
     voice_pool = (
@@ -221,7 +287,7 @@ def create_and_plan_project(
         else (_DEFAULT_KOKORO_VOICES if tts_engine == "kokoro" else _DEFAULT_CHAR_VOICES_EN)
     )
     for idx, name in enumerate(speaker_names):
-        look = _infer_character_look(name, script_text, idx)
+        look = _infer_character_look(name, script_text, idx, style=style)
         ch = create_character(
             {
                 "project_id": pid,
@@ -324,26 +390,31 @@ def schedule_project_tasks(project_id: str, db_path: Optional[Path] = None) -> L
     w, h = int(proj["width"]), int(proj["height"])
     sb_w, sb_h = (768, 432) if w > h else ((432, 768) if h > w else (512, 512))
 
-    # 1. Bible reference tasks (parallel)
+    # 1. Bible reference tasks (parallel) — clean neutral background on characters enables 2D cutout rigging
+    use_anim_ckpt = is_animation_style(style)
+    pref_img_model = "mistoon-anime" if use_anim_ckpt else None
     char_task_ids: List[str] = []
     for ch in chars:
+        ch_payload: Dict[str, Any] = {
+            "character_id": ch["id"],
+            "prompt": enhance_prompt(
+                f"full body front view character sheet, {ch['appearance']}, {ch['clothing']}, {ch['distinguishing_features']}, isolated on plain clean white studio background",
+                style=style,
+                for_video=False,
+            )["prompt"],
+            "negative_prompt": prof["negative"],
+            "width": 512,
+            "height": 512,
+        }
+        if pref_img_model:
+            ch_payload["preferred_model"] = pref_img_model
         t = create_task(
             {
                 "project_id": project_id,
                 "stage": "character_ref",
                 "task_type": "character_ref",
                 "title": f"Character Bible: {ch['name']}",
-                "payload": {
-                    "character_id": ch["id"],
-                    "prompt": enhance_prompt(
-                        f"character turnaround reference sheet, {ch['appearance']}, {ch['clothing']}, {ch['distinguishing_features']}, clean studio background",
-                        style=style,
-                        for_video=False,
-                    )["prompt"],
-                    "negative_prompt": prof["negative"],
-                    "width": 512,
-                    "height": 512,
-                },
+                "payload": ch_payload,
             },
             db_path=db_path,
         )
@@ -351,23 +422,26 @@ def schedule_project_tasks(project_id: str, db_path: Optional[Path] = None) -> L
 
     env_task_ids: List[str] = []
     for env in envs:
+        env_payload: Dict[str, Any] = {
+            "environment_id": env["id"],
+            "prompt": enhance_prompt(
+                f"establishing background scene art without people, {env['description']}, {env['palette']}, {env['lighting']}, {env['time_of_day']}",
+                style=style,
+                for_video=False,
+            )["prompt"],
+            "negative_prompt": prof["negative"],
+            "width": sb_w,
+            "height": sb_h,
+        }
+        if pref_img_model:
+            env_payload["preferred_model"] = pref_img_model
         t = create_task(
             {
                 "project_id": project_id,
                 "stage": "env_ref",
                 "task_type": "env_ref",
                 "title": f"Environment Bible: {env['name']}",
-                "payload": {
-                    "environment_id": env["id"],
-                    "prompt": enhance_prompt(
-                        f"establishing environment concept art, {env['description']}, {env['palette']}, {env['lighting']}, {env['time_of_day']}",
-                        style=style,
-                        for_video=False,
-                    )["prompt"],
-                    "negative_prompt": prof["negative"],
-                    "width": sb_w,
-                    "height": sb_h,
-                },
+                "payload": env_payload,
             },
             db_path=db_path,
         )
@@ -380,6 +454,8 @@ def schedule_project_tasks(project_id: str, db_path: Optional[Path] = None) -> L
 
     pref_video_model = {
         "local_animatediff_lightning": "animatediff-lightning",
+        "local_animatediff_anime": "animatediff-lightning",
+        "local_cartoon_2d": "cartoon-2d-animator",
         "local_cinema": "local-cinema-motion",
         "local_storyboard": "ffmpeg-kenburns-fallback",
         "colab_gpu": "colab-wan21",
@@ -396,6 +472,15 @@ def schedule_project_tasks(project_id: str, db_path: Optional[Path] = None) -> L
             db_path=db_path,
         )
 
+        sb_payload: Dict[str, Any] = {
+            "prompt": prompts["prompt"],
+            "negative_prompt": prompts["negative_prompt"],
+            "width": sb_w,
+            "height": sb_h,
+        }
+        if pref_img_model:
+            sb_payload["preferred_model"] = pref_img_model
+
         sb_task = create_task(
             {
                 "project_id": project_id,
@@ -404,12 +489,7 @@ def schedule_project_tasks(project_id: str, db_path: Optional[Path] = None) -> L
                 "task_type": "storyboard",
                 "title": f"Storyboard Shot {idx + 1}",
                 "depends_on": bible_deps,
-                "payload": {
-                    "prompt": prompts["prompt"],
-                    "negative_prompt": prompts["negative_prompt"],
-                    "width": sb_w,
-                    "height": sb_h,
-                },
+                "payload": sb_payload,
             },
             db_path=db_path,
         )

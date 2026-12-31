@@ -27,7 +27,7 @@ def test_api_endpoints_and_ui_serving() -> None:
     r_home = client.get("/")
     assert r_home.status_code == 200
     assert "Production Studio" in r_home.text
-    assert "/static/css/styles.css?v=6" in r_home.text
+    assert "/static/css/styles.css?v=7" in r_home.text
 
     r_reg = client.get("/api/registry/models")
     assert r_reg.status_code == 200

@@ -61,6 +61,8 @@ def _fallback_model_for(task_type: str, failed_model: str, payload: Dict[str, An
     new_payload = dict(payload)
     if task_type == "video":
         if failed_model in ("colab-wan21", "colab-ltx-i2v", "animatediff-lightning"):
+            if (payload.get("style") or "").lower() in ("anime", "ghibli", "cartoon", "pixar_3d"):
+                return "cartoon-2d-animator", new_payload
             return "local-cinema-motion", new_payload
         if failed_model == "local-cinema-motion":
             new_payload["width"] = min(1280, int(new_payload.get("width") or 1280))
@@ -110,20 +112,43 @@ def execute_single_task(
                 db_path=db_path,
             ) or task
 
-    # 2. Human approval gate check (e.g. shot video cannot run before storyboard approval if enforced)
+    # 2. Human approval gate check & linked asset enrichment
     payload = dict(task.get("payload") or {})
-    if enforce_gates and task["stage"] == "video" and task.get("shot_id"):
+    if task["stage"] == "video":
+        payload.setdefault("style", proj.get("style") or "cinema")
+    if task["stage"] == "video" and task.get("shot_id"):
         shot = get_shot(task["shot_id"], db_path=db_path)
-        if shot and not shot.get("storyboard_approved"):
+        if enforce_gates and shot and not shot.get("storyboard_approved"):
             return update_task(
                 task_id,
                 {"status": "PAUSED", "error_message": "Waiting for storyboard approval gate."},
                 db_path=db_path,
             ) or task
-        if shot and shot.get("storyboard_asset_id") and not payload.get("storyboard_path"):
-            sb_asset = get_asset(shot["storyboard_asset_id"], db_path=db_path)
-            if sb_asset:
-                payload["storyboard_path"] = sb_asset["file_path"]
+        if shot:
+            if shot.get("storyboard_asset_id") and not payload.get("storyboard_path"):
+                sb_asset = get_asset(shot["storyboard_asset_id"], db_path=db_path)
+                if sb_asset:
+                    payload["storyboard_path"] = sb_asset["file_path"]
+            if shot.get("voice_asset_id") and not payload.get("voice_path"):
+                v_asset = get_asset(shot["voice_asset_id"], db_path=db_path)
+                if v_asset:
+                    payload["voice_path"] = v_asset["file_path"]
+            if shot.get("environment_id") and not payload.get("env_ref_path"):
+                from backend.database.repositories import get_environment
+
+                env_obj = get_environment(shot["environment_id"], db_path=db_path)
+                if env_obj and env_obj.get("reference_asset_id"):
+                    ea = get_asset(env_obj["reference_asset_id"], db_path=db_path)
+                    if ea:
+                        payload["env_ref_path"] = ea["file_path"]
+            if shot.get("character_ids") and not payload.get("character_ref_path"):
+                from backend.database.repositories import get_character
+
+                ch_obj = get_character(shot["character_ids"][0], db_path=db_path)
+                if ch_obj and ch_obj.get("reference_asset_id"):
+                    ca = get_asset(ch_obj["reference_asset_id"], db_path=db_path)
+                    if ca:
+                        payload["character_ref_path"] = ca["file_path"]
 
     # 3. Route model
     preferred = payload.get("preferred_model") or task.get("model_key") or None
@@ -134,6 +159,7 @@ def execute_single_task(
         allow_colab=allow_colab,
         hardware_override=hardware_override,
         installed_override=installed_override,
+        style=payload.get("style") or proj.get("style"),
     )
     selected_model = route.get("selected_model")
     if not selected_model:

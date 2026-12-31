@@ -59,13 +59,14 @@ from backend.engines.colab_client import (
     save_settings,
 )
 from backend.engines.gpu_manager import gpu_slot, retry_load
+from backend.engines.animator_2d import animate_2d_layered_shot
 from backend.engines.image_video_engine import (
     animate_image_ken_burns,
     generate_ai_image,
     generate_local_animatediff_video,
     mux_video_and_audio,
 )
-from backend.engines.prompt_enhancer import STYLE_PROFILES, enhance_prompt
+from backend.engines.prompt_enhancer import STYLE_PROFILES, enhance_prompt, is_animation_style
 from backend.engines.story_pipeline import run_full_production
 from backend.engines.tunnel_manager import get_tunnel_status, start_tunnel, stop_tunnel
 from backend.engines.tts_engine import (
@@ -385,7 +386,7 @@ def download_model(req: ModelDownloadRequest):
 
         allow = None
         ignore = ["*.ckpt", "*.msgpack", "*.h5", "safety_checker/*", "safety_checker/**"]
-        if req.model_key == "sd-turbo":
+        if req.model_key in ("sd-turbo", "mistoon-anime"):
             allow = ["*.json", "*.txt", "*fp16*"]
         if req.model_key == "animatediff-lightning":
             allow = ["animatediff_lightning_8step_diffusers.safetensors"]
@@ -578,19 +579,23 @@ def api_generate_video(req: VideoRequest):
                 height=480,
                 upscale_hd=True,
             )
-        if req.backend in ("local_animatediff_lightning", "local_animatediff"):
+        if req.backend in ("local_animatediff_lightning", "local_animatediff", "local_animatediff_anime"):
             variant = "classic" if req.backend == "local_animatediff" else "lightning"
+            eff_style = "anime" if req.backend == "local_animatediff_anime" and not is_animation_style(req.style) else req.style
             if req.width > req.height:
                 aw, ah = 512, 288
             elif req.height > req.width:
                 aw, ah = 288, 512
             else:
                 aw, ah = 384, 384
-            progress(f"Generating local AI Video ({variant}) + Optical Flow HD Upscale...", 20)
+            progress(f"Generating AI Animation ({eff_style}, {variant}) + 24fps Optical Flow...", 20)
             return generate_local_animatediff_video(
                 prompt=vis_prompt,
                 negative_prompt=neg,
                 variant=variant,
+                base_style=eff_style,
+                motion=req.motion,
+                seamless_loop=True,
                 num_frames=req.num_frames,
                 steps=req.steps,
                 width=aw,
@@ -599,9 +604,37 @@ def api_generate_video(req: VideoRequest):
                 target_height=req.height,
                 seed=req.seed,
             )
-        # local_cinema (Realistic Vision V5.1) or local_storyboard (SD-Turbo) + 30fps HD motion
+        if req.backend == "local_cartoon_2d":
+            eff_style = req.style if is_animation_style(req.style) else "anime"
+            gw, gh = (768, 432) if req.width > req.height else ((432, 768) if req.height > req.width else (512, 512))
+            progress(f"Painting 2D {eff_style} scene & compositing layered cel motion...", 25)
+            bg_img = generate_ai_image(
+                prompt=vis_prompt,
+                negative_prompt=neg,
+                model_choice="mistoon-anime",
+                width=gw,
+                height=gh,
+                steps=req.steps or 20,
+                seed=req.seed,
+            )
+            progress("Rendering 2D parallax + particles + camera rig...", 70)
+            return animate_2d_layered_shot(
+                background_path=Path(bg_img["file_path"]),
+                duration_sec=req.duration_sec,
+                width=req.width,
+                height=req.height,
+                fps=24,
+                motion=req.motion,
+                style=eff_style,
+                subtitle=req.subtitle,
+            )
+        # local_cinema (style-matched MistoonAnime / Realistic Vision) or local_storyboard (SD-Turbo) + 30fps HD motion
         use_realistic = req.backend == "local_cinema"
-        model_choice = "realistic" if use_realistic else "sd-turbo"
+        model_choice = (
+            "mistoon-anime"
+            if (use_realistic and is_animation_style(req.style))
+            else ("realistic" if use_realistic else "sd-turbo")
+        )
         progress(f"Generating HD keyframe ({model_choice})...", 30)
         if req.width > req.height:
             gw, gh = (768, 432) if use_realistic else (640, 360)

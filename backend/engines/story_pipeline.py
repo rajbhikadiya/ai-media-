@@ -29,6 +29,7 @@ from backend.engines.colab_client import (
     colab_generate_video,
     get_colab_url,
 )
+from backend.engines.animator_2d import animate_2d_layered_shot
 from backend.engines.image_video_engine import (
     animate_image_ken_burns,
     extract_last_frame,
@@ -37,7 +38,7 @@ from backend.engines.image_video_engine import (
     generate_local_animatediff_video,
     mux_video_and_audio,
 )
-from backend.engines.prompt_enhancer import STYLE_PROFILES, build_cohesive_scenes, enhance_prompt
+from backend.engines.prompt_enhancer import STYLE_PROFILES, build_cohesive_scenes, enhance_prompt, is_animation_style
 from backend.engines.tts_engine import synthesize_speech
 
 
@@ -223,17 +224,21 @@ def run_full_production(
             )
             clip_paths.append(clip_out)
 
-        elif video_backend in ("local_animatediff", "local_animatediff_lightning"):
+        elif video_backend in ("local_animatediff", "local_animatediff_lightning", "local_animatediff_anime"):
             _step(
-                f"Generating scene {idx + 1}/{len(scene_list)} AI Motion (AnimateDiff-Lightning HD)...",
+                f"Generating scene {idx + 1}/{len(scene_list)} AI Diffusion Animation (8-Step Lightning HD)...",
                 pct_base,
             )
             raw_anim = proj_dir / f"anim_raw_{idx:02d}.mp4"
             variant = "classic" if video_backend == "local_animatediff" else "lightning"
+            effective_style = "anime" if video_backend == "local_animatediff_anime" and not is_animation_style(style) else style
             generate_local_animatediff_video(
                 prompt=vis_prompt,
                 negative_prompt=neg_prompt,
                 variant=variant,
+                base_style=effective_style,
+                motion=motions[idx % len(motions)],
+                seamless_loop=True,
                 num_frames=16,
                 width=anim_w,
                 height=anim_h,
@@ -248,6 +253,34 @@ def run_full_production(
                 width=width,
                 height=height,
                 fps=30,
+                subtitle=sub_txt,
+                out_path=clip_out,
+            )
+            clip_paths.append(clip_out)
+
+        elif video_backend == "local_cartoon_2d":
+            _step(f"Rendering 2D layered cel animation scene {idx + 1}/{len(scene_list)}...", pct_base)
+            bg_out = proj_dir / f"bg2d_{idx:02d}.png"
+            m_choice = "mistoon-anime" if is_animation_style(style) else "sd-turbo"
+            generate_ai_image(
+                prompt=vis_prompt,
+                negative_prompt=neg_prompt,
+                model_choice=m_choice,
+                width=hd_w,
+                height=hd_h,
+                steps=20 if m_choice == "mistoon-anime" else 4,
+                out_path=bg_out,
+            )
+            v_wav = proj_dir / f"voice_{idx:02d}.wav"
+            animate_2d_layered_shot(
+                background_path=bg_out,
+                voice_path=v_wav if v_wav.exists() else None,
+                duration_sec=clip_dur,
+                width=width,
+                height=height,
+                fps=24,
+                motion=motions[idx % len(motions)],
+                style=style,
                 subtitle=sub_txt,
                 out_path=clip_out,
             )
@@ -278,16 +311,18 @@ def run_full_production(
             clip_paths.append(clip_out)
 
         else:
-            # Default "local_cinema": Photorealistic Realistic Vision V5.1 HD keyframes + 30fps eased camera + xfade
+            # Style-aware HD Keyframe: MistoonAnime V2 for anime/cartoons, Realistic Vision V5.1 for cinema
+            use_anime_ckpt = is_animation_style(style)
+            m_choice = "mistoon-anime" if use_anime_ckpt else "realistic"
             _step(
-                f"Generating scene {idx + 1}/{len(scene_list)} (Realistic Vision V5.1 Cinema HD)...",
+                f"Generating scene {idx + 1}/{len(scene_list)} ({'MistoonAnime V2' if use_anime_ckpt else 'Realistic Vision V5.1'} HD)...",
                 pct_base,
             )
             img_out = proj_dir / f"scene_{idx:02d}.png"
             generate_ai_image(
                 prompt=vis_prompt,
                 negative_prompt=neg_prompt,
-                model_choice="realistic",
+                model_choice=m_choice,
                 width=hd_w,
                 height=hd_h,
                 steps=20,
